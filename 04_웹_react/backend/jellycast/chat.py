@@ -157,8 +157,39 @@ def build_prompt(req: ChatRequest, rows: list[dict], chunks) -> str:
             f"[질문]\n{req.message}")
 
 
+def call_llm_via_proxy(system: str, history: list[Turn], prompt: str) -> str:
+    """Render(싱가포르)에서 Gemini를 바로 부르면 지역 제한(400 User location is not supported)에 걸린다.
+    → Vercel(미국)의 중계 함수(frontend_ui/api/gemini.js)를 거쳐 같은 REST 요청을 보낸다."""
+    import json
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    contents = [{"role": t.role, "parts": [{"text": t.text}]} for t in history]
+    contents.append({"role": "user", "parts": [{"text": prompt}]})
+    gen = {"temperature": 0.3, "maxOutputTokens": 1500}
+    if "lite" not in MODEL:  # flash: 생각에 토큰을 다 써 답이 잘리므로 끔 / lite: 이 설정을 주면 400
+        gen["thinkingConfig"] = {"thinkingBudget": 0}
+    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": gen}
+
+    url = os.environ["GEMINI_PROXY_URL"] + "?model=" + urllib.parse.quote(MODEL)
+    req = urllib.request.Request(
+        url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), method="POST",
+        headers={"Content-Type": "application/json", "x-proxy-secret": os.environ.get("GEMINI_PROXY_SECRET", "")},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"중계 {e.code}: {e.read().decode('utf-8', 'replace')[:500]}") from e
+    parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+
+
 def call_llm(system: str, history: list[Turn], prompt: str) -> str:
     """Gemini 호출. 다른 LLM(OpenAI 호환 등)로 바꾸려면 이 함수만 고치면 된다."""
+    if os.environ.get("GEMINI_PROXY_URL"):
+        return call_llm_via_proxy(system, history, prompt)
     from google import genai
     from google.genai import types
 
