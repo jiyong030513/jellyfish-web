@@ -26,3 +26,14 @@ jellycast-chat/
 jellycast-ui.zip
 # 친구가 보낸 배경 원본 zip (내용은 frontend_ui/src에 넣어 둠)
 jellycast-background.zip
+
+# 원본 데이터 전체 묶음 (크기가 커서 올리지 않음)
+원본데이터_전체.zip
+
+# 보고서 작성용 메모·제출 묶음 (내 PC에만 보관)
+변경사항_보고서용.md
+보고서_수정_프롬프트.md
+DB구축_설계_정규화.md
+엔디비 디자인.zip
+프로젝트-증빙문서-*.zip
+화면캡처/streamlit/
