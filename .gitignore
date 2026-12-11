@@ -1,39 +1,33 @@
 # 비밀번호·인증키 (절대 올리지 않음)
 .env
+.env.local
 *.pem
-엔디비_최종테이블_10/load_db.py
 
 # 자동 생성 파일
 node_modules/
 dist/
 __pycache__/
+*.pyc
+.ipynb_checkpoints/
 *.tsbuildinfo
 .vscode/
+.vercel/
 
 # 크고 다시 받을 수 있는 원본 (백업 SQL, 주간보고 PDF, 부이 원본)
 백업/
-02_웹_수집/추가수집/pdf/
-02_웹_수집/추가수집/buoy/원본/
-02_웹_수집/추가수집/갱신로그/
+02_데이터수집/추가수집/pdf/
+02_데이터수집/추가수집/buoy/원본/
 
-# Vercel 연결 정보
-.vercel/
+# 실행 기록 (내 PC 경로가 들어 있음)
+02_데이터수집/추가수집/갱신로그/
 
-# 친구가 보낸 원본 상담봇 폴더 (.env.example에 실제 Gemini 키가 있음 → 올리지 않음)
+# 친구가 보낸 원본 (상담봇 폴더의 .env.example에 실제 키가 있음), 각종 zip 묶음
 jellycast-chat/
+*.zip
 
-# 친구가 보낸 화면 원본 zip (내용은 04_웹_react/frontend_ui에 풀어 둠)
-jellycast-ui.zip
-# 친구가 보낸 배경 원본 zip (내용은 frontend_ui/src에 넣어 둠)
-jellycast-background.zip
-
-# 원본 데이터 전체 묶음 (크기가 커서 올리지 않음)
-원본데이터_전체.zip
-
-# 보고서 작성용 메모·제출 묶음 (내 PC에만 보관)
-변경사항_보고서용.md
-보고서_수정_프롬프트.md
-DB구축_설계_정규화.md
-엔디비 디자인.zip
-프로젝트-증빙문서-*.zip
-화면캡처/streamlit/
+# 내 PC에만 두는 작업 파일 (보고서 메모, 예전 화면, 화면 캡처)
+/변경사항_보고서용.md
+/보고서_수정_프롬프트.md
+/DB구축_설계_정규화.md
+04_웹/frontend/
+화면캡처/

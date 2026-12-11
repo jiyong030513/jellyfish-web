@@ -82,7 +82,7 @@ flowchart LR
 
 ## 데이터베이스 설계
 
-요구사항 분석 → E-R 모델링 → 릴레이션 변환 → 정규화(3NF) 검증 → 물리적 설계 순서로 설계했습니다. 자세한 과정은 [docs/DB설계_정규화.md](docs/DB설계_정규화.md)에 있습니다.
+요구사항 분석 → E-R 모델링 → 릴레이션 변환 → 정규화(3NF) 검증 → 물리적 설계 순서로 설계했습니다. 자세한 과정은 [01_DB구축/DB구축_설계_정규화.md](01_DB구축/DB구축_설계_정규화.md)에 있습니다.
 
 - **테이블 11개:** 권역, 시군, 해수욕장, 관측소, 관측자료, 주간보고, 어종, 출현기록, 설문지점, 설문응답, 권역예측
 - **뷰 7개:** v_권역기준곡선, v_관측소평년, v_해수욕장가중치, v_해수욕장주간위험도, v_설문권역집계, v_학습데이터, v_해수욕장예측위험도
@@ -92,7 +92,7 @@ flowchart LR
 <details>
 <summary>E-R 다이어그램 보기</summary>
 
-![E-R 다이어그램](docs/images/erd.png)
+![E-R 다이어그램](01_DB구축/ERD_E-R다이어그램.png)
 
 </details>
 
@@ -127,15 +127,18 @@ flowchart LR
 ## 폴더 구조
 
 ```
-├─ 엔디비_최종테이블_10/   1차 DB 구축: 정제 CSV 11개, SQL1(테이블)·SQL2(뷰)·SQL3(질의 8개), 전처리_보정.py
-├─ 02_웹_수집/             2차 구축·주간 갱신: collect_reports.py, collect_buoy.py, update_all.py, 서비스로직.py
-├─ 03_머신러닝/            모델 비교·환경요인 검증 노트북, 서비스 모델(logistic_v1) 학습·예측
-├─ 04_웹_react/
-│  ├─ backend/             FastAPI 서버 + AI 상담봇(jellycast/)
-│  └─ frontend_ui/         최종 React 화면 (frontend/는 이전 버전 화면)
-├─ docs/                   DB 설계 문서, README 이미지
-├─ 화면캡처/               화면 캡처 기록
-└─ render.yaml             Render 배포 설정
+├─ 00_설치/          파이썬 패키지 목록, 로컬 DB 한 번에 만들기(jellyfish_설치.sql: 테이블 11개 + 데이터 + 뷰 7개)
+├─ 01_DB구축/        설계 문서·E-R 다이어그램, 1차 구축 CSV 11개, SQL1(테이블)·SQL2(뷰)·SQL3(질의 8개),
+│                    적재(load_db.py)·전처리(전처리_보정.py), 가중치 엑셀 검증 자료
+├─ 02_데이터수집/    2차 구축·주간 갱신: collect_reports.py(주간보고 PDF), collect_buoy.py(부이), update_all.py,
+│                    웹·예측이 함께 쓰는 db.py·서비스로직.py, PDF ↔ DB 대조 검증
+├─ 03_머신러닝/      모델 비교·환경요인 검증 노트북, 서비스 모델(logistic_v1) 학습·예측
+├─ 04_웹/
+│  ├─ backend/       FastAPI 서버 + AI 상담봇(jellycast/)
+│  └─ frontend_ui/   React 화면 (Vercel 배포)
+├─ 05_화면디자인/    Figma 화면 시안
+├─ docs/images/      README 이미지
+└─ render.yaml       Render 배포 설정
 ```
 
 각 폴더의 README에 실행 방법과 세부 내용이 있습니다.
@@ -143,15 +146,18 @@ flowchart LR
 ## 로컬 실행
 
 ```bash
-# 1) DB 만들기: MySQL에서 엔디비_최종테이블_10/SQL1_create_tables.sql 실행 → CSV 적재 → SQL2_views.sql 실행
-#    (적재 스크립트는 비밀번호가 들어 있어 저장소에 올리지 않았습니다. 엔디비_최종테이블_10/README.md 참고)
+# 1) 패키지 설치
+pip install -r 00_설치/requirements.txt
 
-# 2) 접속 정보: 02_웹_수집/.env.example을 .env로 복사해 값 입력
+# 2) 로컬 MySQL 8.0에 DB 만들기 (테이블·데이터·뷰를 한 번에)
+mysql -u root -p --default-character-set=utf8mb4 < 00_설치/jellyfish_설치.sql
+#    직접 단계별로 만들려면 01_DB구축/README.md (SQL1 → load_db.py → SQL2)
 
-# 3) 백엔드 + 화면 실행
-pip install -r 04_웹_react/backend/requirements.txt
-cd 04_웹_react
-python run.py          # FastAPI(8000) + Vite(5173) 동시 실행
+# 3) 접속 정보: 02_데이터수집/.env.example을 .env로 복사해 값 입력 (.env는 저장소에 올라가지 않음)
+
+# 4) 백엔드 + 화면 실행
+cd 04_웹
+python run.py          # FastAPI(8000) + Vite(5173) 동시 실행 → http://localhost:5173
 ```
 
 ## 한계

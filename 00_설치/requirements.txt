@@ -1,0 +1,21 @@
+# 이 프로젝트 전체(웹·머신러닝·SQL 실행)에 필요한 파이썬 패키지
+#   설치: pip install -r 00_설치/requirements.txt
+pymysql
+cryptography
+certifi
+pandas
+numpy
+requests
+pdfplumber
+fastapi>=0.115
+uvicorn>=0.30
+httpx
+pytest
+google-genai>=1.0
+# 저장된 예측 모델(logistic_v1.joblib)을 만든 버전과 같아야 그대로 읽힘
+scikit-learn==1.9.1
+joblib
+lightgbm
+xgboost
+matplotlib
+jupyter

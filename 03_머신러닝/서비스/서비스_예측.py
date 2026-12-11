@@ -10,7 +10,7 @@
     python 서비스_예측.py --학습       다시 학습한 뒤 예측 (1년에 한 번 재학습용)
                                        기존 모델은 모델/logistic_v1_백업_YYYYMMDD_HHMM.joblib으로 복사해 둠
 
-DB 접속 정보는 02_웹_수집/db.py에서 가져옴 (비밀번호를 여기에 쓰지 않음)
+DB 접속 정보는 02_데이터수집/db.py에서 가져옴 (비밀번호를 여기에 쓰지 않음)
 """
 import argparse
 import os
@@ -29,8 +29,8 @@ from sklearn.preprocessing import StandardScaler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(PROJECT, "02_웹_수집"))
-from db import DB as DB_INFO  # noqa: E402  (02_웹_수집/db.py: 비밀번호는 여기 한 곳에만)
+sys.path.insert(0, os.path.join(PROJECT, "02_데이터수집"))
+from db import DB as DB_INFO  # noqa: E402  (02_데이터수집/db.py: 비밀번호는 여기 한 곳에만)
 
 pd.set_option("display.width", 200)
 
