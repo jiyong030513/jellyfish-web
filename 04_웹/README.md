@@ -97,6 +97,16 @@ python run.py
 - 요청: `{ message, beach_id?: "B149", horizon_weeks?: 1|2|4, date?: "2023-08-10", history?: [{role, text}] }` (date = 화면에서 고른 날짜 → 화면과 같은 숫자)
 - 답: 예보 + 시즌(평년 출현율 최고 주) + 위험 낮은 곳 추천(지역 없으면 전국), 답 아래 📍해수욕장 버튼 → 지도 이동 → 응답: `{ answer, emergency, forecast, sources }`
 - `emergency: true`면 답변 위에 "응급 상황이면 바로 119" 버튼 (ChatPanel.jsx)
-- 비밀값: `GEMINI_API_KEY`, `GEMINI_MODEL`(gemini-3.5-flash-lite)은 `02_데이터수집\.env`와 Render 환경변수에만
+- Gemini 호출 경로: Render 백엔드 → Vercel 중계 함수(`frontend_ui/api/gemini.js`, 비밀값 헤더 필요) → Gemini.
+  Gemini 키(`GEMINI_API_KEY`)는 **Vercel 환경변수에만**. Render에는 `GEMINI_PROXY_URL`, `GEMINI_PROXY_SECRET`, `GEMINI_MODEL`만
+- 악용 방지(`backend/jellycast/guard.py`): 한 사람(IP)당 하루 10번, 서버 전체 하루 300번(넘으면 상담봇만 쉼, 지도·예보는 정상),
+  같은 질문 1시간 캐시, 질문 500자·이전 대화 6개, 출력 1000토큰, 응급 질문은 제한 중에도 119 안내.
+  숫자는 Render 환경변수 `CHAT_PER_IP_DAILY`, `CHAT_GLOBAL_DAILY`, `CHAT_CACHE_SECONDS`로 조정. IP는 `CF-Connecting-IP`(Render 앞단 Cloudflare)로 판별
 - `knowledge/` 6개 파일(답변원칙·응급처치·대처요령·예방수칙·출현정보·독성해파리) 포함. 없으면 `/api/chat`만 503
-- 테스트: `cd backend && pytest -q` (DB·키 없이 7개)
+- 테스트: `cd backend && pytest -q` (DB·키 없이 16개)
+
+## 배포·자동 갱신
+- 화면(Vercel): GitHub `main`에 올리면 자동 배포 (Root Directory `04_웹/frontend_ui`)
+- 백엔드(Render): Render 대시보드 → Manual Deploy (Render GitHub 앱을 설치하면 자동 배포)
+- 주간 자동 갱신: GitHub Actions `.github/workflows/weekly-update.yml`, 매주 금요일 10시(한국 시간). 비밀값은 저장소 Secret `UPDATE_ENV`.
+  기상청 API허브는 해외(GitHub 서버) 접속을 막아 부이 수집은 건너뜀 → 부이는 한국 PC에서 `python collect_buoy.py`
