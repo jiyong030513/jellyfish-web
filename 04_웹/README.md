@@ -107,7 +107,7 @@ python run.py
 
 ## 배포·자동 갱신
 - 화면(Vercel): GitHub `main`에 올리면 자동 배포 (Root Directory `04_웹/frontend_ui`)
-- 백엔드(Render): Render 대시보드 → Manual Deploy (Render GitHub 앱을 설치하면 자동 배포)
+- 백엔드(Render): GitHub `main`에 올리면 자동 배포 (Render GitHub 앱이 이 저장소에만 설치됨)
 - 주간 자동 갱신: GitHub Actions `.github/workflows/weekly-update.yml`, 매주 금요일 10시(한국 시간). 비밀값은 저장소 Secret `UPDATE_ENV`.
   실행 기록은 저장소 Actions 탭. 기상청 API허브가 느리거나 일부 지점이 504면 그 지점만 건너뛰고(다음 주에 다시 받음)
   예측·웹 갱신은 진행. 이때 실행 결과는 "실패"(종료 코드 1)로 표시되고 GitHub가 메일을 보냄
