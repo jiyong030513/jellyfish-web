@@ -1,0 +1,63 @@
+# 매주 금요일 10시(한국 시간) 자동 갱신: 백업 확인 → 해파리 주간보고 → 기상청 부이 → 머신러닝 예측 → Render 웹 다시 불러오기
+# 내 PC 작업 스케줄러 대신 GitHub 서버가 돌린다. Actions 탭의 "Run workflow" 버튼으로 바로 실행할 수도 있다.
+# 비밀값: 저장소 Settings → Secrets and variables → Actions 의 UPDATE_ENV (02_데이터수집/.env 형식, 여러 줄)
+#   MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PWD, MYSQL_DB, MYSQL_SSL_CA, NIFS_KEY, KMA_KEY, WEB_RELOAD_URL
+# 공개 저장소라 실행 기록을 누구나 볼 수 있다 → 비밀값은 로그에서 *** 로 가린다.
+name: 주간 자동 갱신
+
+on:
+  schedule:
+    - cron: "0 1 * * 5"   # 금요일 01:00 UTC = 금요일 10:00 한국 시간 (GitHub 사정으로 몇십 분 늦을 수 있음)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 02_데이터수집/requirements.txt
+
+      - name: 비밀값 준비 (로그에서 가림)
+        env:
+          UPDATE_ENV: ${{ secrets.UPDATE_ENV }}
+        run: |
+          if [ -z "$UPDATE_ENV" ]; then
+            echo "::error::UPDATE_ENV Secret이 없습니다 (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          printf '%s\n' "$UPDATE_ENV" | tr -d '\r' > 02_데이터수집/.env
+          chmod 600 02_데이터수집/.env
+          while IFS= read -r line; do
+            case "$line" in ""|\#*) continue ;; esac
+            key="${line%%=*}"; val="${line#*=}"
+            case "$key" in MYSQL_PORT|MYSQL_DB|MYSQL_SSL_CA) continue ;; esac   # 비밀이 아닌 값
+            [ -n "$val" ] && echo "::add-mask::$val"
+          done < 02_데이터수집/.env
+          echo "비밀값 $(grep -c '=' 02_데이터수집/.env)개 준비"
+
+      - name: 설치
+        run: |
+          command -v mysqldump || (sudo apt-get update -q && sudo apt-get install -y -q mysql-client)
+          mysqldump --version
+          pip install -r 02_데이터수집/requirements.txt
+
+      - name: 갱신 실행
+        working-directory: 02_데이터수집
+        env:
+          TZ: Asia/Seoul
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+        run: python update_all.py
