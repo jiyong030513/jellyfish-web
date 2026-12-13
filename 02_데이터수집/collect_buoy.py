@@ -241,12 +241,13 @@ def 적재(W, 최대번호, 기존ID):
 
 
 def 접속_확인():
-    """기상청 API허브는 해외 IP 접속을 막는다 (GitHub Actions 미국 서버에서 접속 시간 초과 확인, 2026-12-13).
-    막혀 있으면 지점마다 몇 분씩 기다리지 말고 바로 실패 → update_all.py는 예측 단계로 넘어간다."""
+    """기상청 API허브가 아예 응답하지 않을 때가 있다 (2026-12-13 GitHub Actions 첫 실행에서 접속 시간 초과,
+    두 번째 실행에서는 정상 수집 → 해외 차단이 아니라 기상청 서버가 불안정했던 것).
+    접속이 안 되면 지점마다 몇 분씩 기다리지 말고 바로 실패 → update_all.py는 예측 단계로 넘어간다."""
     try:
         requests.get("https://apihub.kma.go.kr/", timeout=(15, 30))
     except (requests.ConnectionError, requests.Timeout) as ex:
-        raise RuntimeError(f"기상청 API허브에 접속할 수 없어요 (해외 서버면 차단됨): {type(ex).__name__}") from ex
+        raise RuntimeError(f"기상청 API허브에 접속할 수 없어요 (서버 점검·장애 추정): {type(ex).__name__}") from ex
 
 
 def run(dry_run=False, start=None, end=None, stations=None, backup=True):
