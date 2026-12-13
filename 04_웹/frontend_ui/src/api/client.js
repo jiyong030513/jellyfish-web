@@ -13,7 +13,15 @@ async function request(path, options) {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${path}`);
+  if (!res.ok) {
+    const err = new Error(`${res.status} ${res.statusText} — ${path}`);
+    err.status = res.status;
+    try {
+      const j = await res.json();
+      if (typeof j.detail === 'string') err.detail = j.detail; // 서버가 보낸 안내 문구 (예: 횟수 제한)
+    } catch { /* 본문 없음 */ }
+    throw err;
+  }
   return res.json();
 }
 
@@ -91,8 +99,13 @@ export async function sendChat({ message, beachId, horizonWeeks, date, history =
     horizon_weeks: horizonWeeks ?? null,
     history: history.slice(-10).map(({ role, text }) => ({ role, text })),
   };
-  return withFallback(
-    () => request('/chat', { method: 'POST', body: JSON.stringify(body) }),
-    () => mockChat(body),
-  );
+  if (isMock()) return mockChat(body);
+  try {
+    return await request('/chat', { method: 'POST', body: JSON.stringify(body) });
+  } catch (err) {
+    // 서버가 답한 거절(429 횟수 제한 등)은 예시 답변으로 덮지 않고 그대로 보여 준다
+    if (err.status || !FALLBACK) throw err;
+    console.warn('[jellycast] 상담봇 서버 연결 실패, 예시 답변으로 표시합니다:', err.message);
+    return mockChat(body);
+  }
 }

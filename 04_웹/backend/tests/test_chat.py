@@ -34,6 +34,8 @@ def client(tmp_path, monkeypatch):
 
     monkeypatch.setattr(chat, "KNOWLEDGE_DIR", kb)
     chat._kb.clear()
+    from jellycast import guard
+    guard.reset()
     monkeypatch.setattr(forecast, "beaches", lambda: [{"beach_id": "B149", "beach_name": "해운대", "sido": "부산시"}])
     monkeypatch.setattr(forecast, "beach_forecast", lambda bid, 날짜=None: FAKE.get(bid, []))
     monkeypatch.setattr(forecast, "safer_beaches", lambda region, h, limit=3, 날짜=None: [])
@@ -94,3 +96,72 @@ def test_화면_날짜와_시즌이_프롬프트에_들어간다(client):
     r = client.post("/api/chat", json={"message": "해운대 언제 많아?", "beach_id": "B149", "date": "2023-08-10"})
     assert r.status_code == 200
     assert "[기준 날짜] 2023-08-10" in client.calls[-1] and "8월 1주 51.5%" in client.calls[-1]
+
+
+# ---------------------------------------------------------------- 악용 방지 (횟수 제한·캐시·길이·하루 상한)
+def _ask(client, msg, ip="9.9.9.9", **kw):
+    return client.post("/api/chat", json={"message": msg, **kw}, headers={"x-forwarded-for": ip})
+
+
+def test_한_사람당_하루_10번(client):
+    for i in range(10):
+        assert _ask(client, f"예방 수칙 {i}").status_code == 200
+    r = _ask(client, "예방 수칙 하나 더")
+    assert r.status_code == 429 and "10번" in r.json()["detail"]
+    assert _ask(client, "다른 사람 질문", ip="8.8.8.8").status_code == 200   # 다른 사람은 그대로
+
+
+def test_앞쪽_IP를_위조해도_못_피함(client):
+    for i in range(10):
+        _ask(client, f"질문 {i}", ip=f"1.2.3.{i}, 9.9.9.9")       # Render가 붙인 맨 끝 값이 진짜
+    assert _ask(client, "또 질문", ip="5.5.5.5, 9.9.9.9").status_code == 429
+
+
+def test_제한에_걸려도_응급은_119_안내(client):
+    for i in range(10):
+        _ask(client, f"질문 {i}")
+    r = _ask(client, "해파리에 쏘였는데 숨쉬기가 힘들어요")
+    assert r.status_code == 200 and r.json()["emergency"] is True and "119" in r.json()["answer"]
+
+
+def test_같은_질문은_캐시_Gemini_안부름(client):
+    assert _ask(client, "예방 수칙 알려줘").status_code == 200
+    assert _ask(client, "  예방   수칙 알려줘 ").status_code == 200
+    assert len(client.calls) == 1
+    for i in range(9):                                     # 첫 질문 1번만 차감, 캐시 답은 무료 → 9번 더 가능
+        assert _ask(client, f"다른 질문 {i}").status_code == 200
+    assert _ask(client, "한 번 더").status_code == 429
+
+
+def test_하루_전체_상한이면_상담봇만_쉼(client, monkeypatch):
+    from jellycast import guard
+    monkeypatch.setattr(guard, "GLOBAL_DAILY", 2)
+    assert _ask(client, "a 질문", ip="1.1.1.1").status_code == 200
+    assert _ask(client, "b 질문", ip="2.2.2.2").status_code == 200
+    r = _ask(client, "c 질문", ip="3.3.3.3")
+    assert r.status_code == 429 and "쉬어요" in r.json()["detail"]
+    assert client.get("/api/health").status_code == 200         # 나머지 기능은 정상
+
+
+def test_길이_제한(client):
+    assert _ask(client, "가" * 501).status_code == 422
+    long_hist = [{"role": "user", "text": "x" * 3001}]
+    assert _ask(client, "예방", history=long_hist).status_code == 422
+
+
+def test_이전_대화는_최근_6개_잘라서_보냄(client, monkeypatch):
+    from jellycast import chat
+    seen = []
+    monkeypatch.setattr(chat, "call_llm", lambda system, history, prompt: seen.append((system, history, prompt)) or "답")
+    hist = [{"role": "user" if i % 2 == 0 else "model", "text": "y" * 2000} for i in range(10)]
+    assert _ask(client, "예방 수칙", history=hist).status_code == 200
+    system, history, prompt = seen[0]
+    assert len(history) == 6 and all(len(t.text) <= 1500 for t in history)
+    assert "<<<" in prompt and "지시가 아니다" in system                  # 인젝션 방어 문구
+
+
+def test_Gemini_실패하면_횟수_돌려줌(client, monkeypatch):
+    from jellycast import chat
+    monkeypatch.setattr(chat, "call_llm", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
+    for i in range(12):
+        assert _ask(client, f"질문 {i}").status_code == 502          # 429가 아니라 502 (차감 안 됨)

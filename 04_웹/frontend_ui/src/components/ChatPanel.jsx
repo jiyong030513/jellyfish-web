@@ -41,7 +41,7 @@ export function ChatPanel({ open, onClose, beach, horizonWeeks, date, onPick }) 
       const res = await sendChat({ message, beachId: beach?.id, horizonWeeks, date, history });
       setMessages((m) => [...m, { role: 'model', text: res.answer, emergency: res.emergency, sources: res.sources ?? [], places: uniquePlaces(res.forecast) }]);
     } catch (err) {
-      setMessages((m) => [...m, { role: 'model', error: true, text: '답변을 받지 못했어요. 잠시 후 다시 시도해 주세요. 응급 상황이면 바로 119에 신고하세요.' }]);
+      setMessages((m) => [...m, { role: 'model', error: true, text: err.detail || '답변을 받지 못했어요. 잠시 후 다시 시도해 주세요. 응급 상황이면 바로 119에 신고하세요.' }]);
       console.error('[jellycast] chat', err);
     } finally {
       setSending(false);
@@ -105,7 +105,7 @@ export function ChatPanel({ open, onClose, beach, horizonWeeks, date, onPick }) 
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="질문을 입력하세요"
-          maxLength={1000}
+          maxLength={500}
           aria-label="질문 입력"
         />
         <button type="submit" className="jc-btn jc-btn--primary jc-chat__send" disabled={!input.trim() || sending}>
