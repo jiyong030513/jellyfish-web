@@ -100,7 +100,7 @@ def test_화면_날짜와_시즌이_프롬프트에_들어간다(client):
 
 # ---------------------------------------------------------------- 악용 방지 (횟수 제한·캐시·길이·하루 상한)
 def _ask(client, msg, ip="9.9.9.9", **kw):
-    return client.post("/api/chat", json={"message": msg, **kw}, headers={"x-forwarded-for": ip})
+    return client.post("/api/chat", json={"message": msg, **kw}, headers={"cf-connecting-ip": ip})
 
 
 def test_한_사람당_하루_10번(client):
@@ -112,9 +112,21 @@ def test_한_사람당_하루_10번(client):
 
 
 def test_앞쪽_IP를_위조해도_못_피함(client):
+    # 실제 Render 헤더 모양: CF-Connecting-IP는 Cloudflare가 넣은 진짜 값, X-Forwarded-For 앞쪽은 사용자가 마음대로 넣음
     for i in range(10):
-        _ask(client, f"질문 {i}", ip=f"1.2.3.{i}, 9.9.9.9")       # Render가 붙인 맨 끝 값이 진짜
-    assert _ask(client, "또 질문", ip="5.5.5.5, 9.9.9.9").status_code == 429
+        client.post("/api/chat", json={"message": f"질문 {i}"},
+                    headers={"cf-connecting-ip": "9.9.9.9", "x-forwarded-for": f"1.2.3.{i}, 9.9.9.9, 172.71.0.{i}, 10.0.0.{i}"})
+    r = client.post("/api/chat", json={"message": "또 질문"},
+                    headers={"cf-connecting-ip": "9.9.9.9", "x-forwarded-for": "5.5.5.5, 9.9.9.9, 172.71.9.9, 10.9.9.9"})
+    assert r.status_code == 429
+
+
+def test_CF헤더_없으면_XFF_끝에서_세번째(client):
+    for i in range(10):
+        client.post("/api/chat", json={"message": f"질문 {i}"},
+                    headers={"x-forwarded-for": f"6.6.6.{i}, 8.8.4.4, 172.71.0.{i}, 10.0.0.{i}"})
+    r = client.post("/api/chat", json={"message": "또"}, headers={"x-forwarded-for": "8.8.4.4, 172.1.1.1, 10.1.1.1"})
+    assert r.status_code == 429
 
 
 def test_제한에_걸려도_응급은_119_안내(client):

@@ -29,17 +29,17 @@ _cache: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
 
 
 def client_ip(request) -> str:
-    """Render는 X-Forwarded-For 끝에 실제 접속 IP를 덧붙인다 → 맨 끝 값을 쓴다.
-    (맨 앞 값은 사용자가 마음대로 넣을 수 있어 믿지 않는다)"""
-    import logging   # TODO(임시): Render 앞단에서 실제 IP가 어느 헤더에 오는지 확인용. 확인 후 지움
-    logging.getLogger(__name__).warning(
-        "IPDEBUG xff=%r cf=%r tci=%r xri=%r peer=%r", request.headers.get("x-forwarded-for"),
-        request.headers.get("cf-connecting-ip"), request.headers.get("true-client-ip"),
-        request.headers.get("x-real-ip"), request.client.host if request.client else None)
-    xff = request.headers.get("x-forwarded-for", "")
-    parts = [p.strip() for p in xff.split(",") if p.strip()]
-    if parts:
-        return parts[-1]
+    """사용자의 실제 IP.
+    Render 앞에는 Cloudflare가 있고, 실제 로그로 확인한 헤더는 이렇다 (2026-12-13):
+      CF-Connecting-IP = 실제 사용자 IP (Cloudflare가 덮어씀 → 사용자가 위조해 넣어도 바뀌지 않음)
+      X-Forwarded-For  = "[사용자가 넣은 값...,] 사용자 IP, Cloudflare IP, Render 내부 IP"
+    → CF-Connecting-IP를 쓰고, 없으면 X-Forwarded-For의 끝에서 세 번째 값을 쓴다."""
+    cf = request.headers.get("cf-connecting-ip", "").strip()
+    if cf:
+        return cf
+    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if len(parts) >= 3:
+        return parts[-3]
     return request.client.host if request.client else "unknown"
 
 
