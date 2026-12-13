@@ -31,6 +31,11 @@ _cache: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
 def client_ip(request) -> str:
     """Render는 X-Forwarded-For 끝에 실제 접속 IP를 덧붙인다 → 맨 끝 값을 쓴다.
     (맨 앞 값은 사용자가 마음대로 넣을 수 있어 믿지 않는다)"""
+    import logging   # TODO(임시): Render 앞단에서 실제 IP가 어느 헤더에 오는지 확인용. 확인 후 지움
+    logging.getLogger(__name__).warning(
+        "IPDEBUG xff=%r cf=%r tci=%r xri=%r peer=%r", request.headers.get("x-forwarded-for"),
+        request.headers.get("cf-connecting-ip"), request.headers.get("true-client-ip"),
+        request.headers.get("x-real-ip"), request.client.host if request.client else None)
     xff = request.headers.get("x-forwarded-for", "")
     parts = [p.strip() for p in xff.split(",") if p.strip()]
     if parts:
