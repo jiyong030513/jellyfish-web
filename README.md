@@ -55,7 +55,7 @@ flowchart LR
     FE -->|/api/ui/*| API
     API -->|SQL · SSL| DB
     API -->|답변 문장 생성| G[Google Gemini]
-    subgraph 매주_실행[매주 실행 · update_all.py]
+    subgraph 매주_실행[매주 실행 · GitHub Actions · update_all.py]
         C1[국립수산과학원 OpenAPI<br/>주간보고 PDF 표 추출]
         C2[기상청 API허브<br/>부이 시간자료 집계]
         ML[로지스틱 회귀 예측]
@@ -122,7 +122,7 @@ flowchart LR
 | 데이터 수집 | requests, pdfplumber, pandas |
 | 머신러닝 | scikit-learn, LightGBM, XGBoost, joblib |
 | AI 상담봇 | Google Gemini API, 글자 n-gram TF-IDF 검색 (RAG) |
-| 운영 | GitHub, Windows 작업 스케줄러, UptimeRobot, mysqldump 백업 |
+| 운영 | GitHub Actions(매주 자동 갱신), Vercel·Render 자동 배포, UptimeRobot, mysqldump 백업 |
 
 ## 폴더 구조
 

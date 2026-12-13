@@ -36,8 +36,7 @@ python run.py
   → UptimeRobot(무료)이 5분마다 `https://jellyfish-api-e3lz.onrender.com/api/health`에 접속해 잠들지 않게 함.
   Render 무료는 월 750시간이라 서버 1대를 24시간 켜 둬도 한도 안 (다른 무료 서버를 추가하면 시간을 나눠 씀).
 - 코드 수정 반영
-  - 백엔드: GitHub `main`에 push한 뒤 Render 화면에서 **Manual Deploy → Deploy latest commit** (자동 배포 설정은 켜져 있지만 실제로는 동작하지 않는 경우가 있었음)
-  - 화면: `04_웹\frontend_ui`에서 `npx vercel deploy --prod` (Vercel 로그인 또는 토큰 필요)
+  - GitHub `main`에 push하면 화면(Vercel)과 백엔드(Render)가 둘 다 자동 배포 (아래 "배포·자동 갱신" 참고)
 
 ## 폴더 구조
 

@@ -53,9 +53,17 @@
 | ④ 요약 | 추가된 보고 수, 갱신된 주 수, 최신 예측 기준일 + 배포한 웹 새로고침(.env의 WEB_RELOAD_URL) | — |
 
 - 화면 출력은 `추가수집\갱신로그\update_날짜.log`에도 저장됩니다.
-- 실패한 단계가 있으면 종료 코드 1로 끝납니다 (작업 스케줄러의 "마지막 실행 결과"에서 확인).
+- 실패한 단계가 있으면 종료 코드 1로 끝납니다.
 
-### 윈도우 작업 스케줄러에 등록 (매주 금요일 오전 10시)
+### 자동 실행: GitHub Actions (매주 금요일 오전 10시, 지금 쓰는 방법)
+- 설정 파일: 저장소의 `.github/workflows/weekly-update.yml`. GitHub 서버가 돌리므로 내 PC는 꺼져 있어도 됩니다.
+- 비밀값은 저장소 Settings → Secrets and variables → Actions 의 `UPDATE_ENV` (이 폴더의 `.env`와 같은 형식, MYSQL_·NIFS_KEY·KMA_KEY·WEB_RELOAD_URL). 실행 기록에서는 `***`로 가려집니다.
+- 바로 한 번 실행: 저장소 Actions 탭 → "주간 자동 갱신" → Run workflow
+- 결과 확인: Actions 탭의 실행 기록. 기상청이 일부 지점에 응답하지 않으면 그 지점만 건너뛰고 "실패"로 표시됩니다 (예측·웹 갱신은 진행, 다음 주에 다시 받음).
+- 백업 파일은 GitHub 서버에서 실행이 끝나면 사라집니다 (백업 실패 시 멈추는 안전장치는 그대로).
+- DB 비밀번호 등을 바꾸면 `UPDATE_ENV`도 같이 바꿔야 합니다.
+
+### 내 PC에서 돌릴 때: 윈도우 작업 스케줄러 (예전 방법, 지금은 꺼 둠)
 명령 프롬프트(cmd)를 열고 한 줄로 실행합니다. python 경로는 `python -c "import sys;print(sys.executable)"`로 확인한 값입니다.
 ```
 schtasks /Create /TN "JellyCast 주간 갱신" /SC WEEKLY /D FRI /ST 10:00 /TR "\"<python.exe 경로>\" \"<2_프로젝트 경로>\02_데이터수집\update_all.py\""
