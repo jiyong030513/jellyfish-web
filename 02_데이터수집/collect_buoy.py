@@ -90,7 +90,7 @@ def 요청(stn, s, e):
     err = None
     for k in range(3):
         try:
-            r = requests.get(API, params=params, timeout=120)
+            r = requests.get(API, params=params, timeout=(15, 120))   # (접속, 응답) 대기 시간
             r.raise_for_status()
             text = r.content.decode("euc-kr", errors="replace")
             if "#START7777" not in text:
@@ -240,8 +240,18 @@ def 적재(W, 최대번호, 기존ID):
     return 새로, 갱신
 
 
+def 접속_확인():
+    """기상청 API허브는 해외 IP 접속을 막는다 (GitHub Actions 미국 서버에서 접속 시간 초과 확인, 2026-12-13).
+    막혀 있으면 지점마다 몇 분씩 기다리지 말고 바로 실패 → update_all.py는 예측 단계로 넘어간다."""
+    try:
+        requests.get("https://apihub.kma.go.kr/", timeout=(15, 30))
+    except (requests.ConnectionError, requests.Timeout) as ex:
+        raise RuntimeError(f"기상청 API허브에 접속할 수 없어요 (해외 서버면 차단됨): {type(ex).__name__}") from ex
+
+
 def run(dry_run=False, start=None, end=None, stations=None, backup=True):
     """수집·집계·적재. 결과 요약 dict를 돌려준다 (update_all.py에서 사용)"""
+    접속_확인()
     os.makedirs(OUT, exist_ok=True)
     today = dt.date.today()
     end = end or today
