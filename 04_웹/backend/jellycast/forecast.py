@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from 서비스로직 import 등급_구하기, 대상주, 지수_표시, 한글날짜
+from 서비스로직 import 등급_구하기, 대상주, 없음, 지수_표시, 한글날짜
 from 서비스로직 import 오늘 as 한국오늘            # 아래 함수들의 변수 '오늘'과 겹치지 않게
 
 # main.py가 시작할 때 연결해 준다: svc() → 위험도서비스, 예측표(날짜) → 예측표(DataFrame)
@@ -82,7 +82,7 @@ def _rows(p, 오늘) -> list[dict]:
     out = []
     for r in p.itertuples():
         b = s.B.loc[r.해수욕장ID]
-        v = None if r.예측위험지수 != r.예측위험지수 else float(r.예측위험지수)      # NaN → None
+        v = None if 없음(r.예측위험지수) else float(r.예측위험지수)      # 비시즌은 NaN이 아니라 None으로 오기도 함
         out.append({"beach_id": r.해수욕장ID, "beach_name": b.해수욕장명, "sido": b.시도명,
                     "horizon_weeks": int(r.예측기간),
                     "target_week": 대상주(오늘, int(r.예측기간))["라벨"],
