@@ -23,7 +23,7 @@ API: 기상청 API허브 kma_buoy2.php (텍스트, 쉼표 구분, #은 주석)
   - 결측(-99): NULL. 소수점 3자리 반올림 (풍향·파향 2자리)
 
 결과 파일 (추가수집/buoy 폴더):
-    원본/지점_YYYYMM.csv      받은 시간자료 원본 (지점·월별, 10분/30분 간격 그대로)
+    원본/지점_YYYYMM.csv      받은 시간자료 원본 (지점·월별, 10분/30분 간격 그대로). 월말까지 받은 달만 재사용
     05_관측자료_추가.csv       이번에 계산한 주간값
     수집로그.csv               지점·월별 요청 결과
 """
@@ -105,8 +105,26 @@ def 요청(stn, s, e):
     raise RuntimeError(f"요청 실패 ({stn} {s}~{e}): {err}")
 
 
+def 저장파일(path, 월말):
+    """저장된 원본이 그 달 끝까지 받은 것이면 DataFrame, 다시 받아야 하면 None.
+    달 중간에 받은 파일은 그 뒤가 비어 있으므로 달이 끝난 뒤 다시 쓰면 안 된다 (2026-11 자료가 11/19에서 끊긴 채 재사용됨).
+      ① 월말 23시 이후 자료가 있음, 또는
+      ② 달이 끝난 뒤(월말+2일부터) 받은 파일 → 월말 자료가 없어도 실제 결측이므로 매번 다시 받지 않음"""
+    if not os.path.exists(path):
+        return None
+    try:
+        df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        마지막 = max(df["TM"], default="")               # 원본은 시간순이 아닐 수 있어 마지막 행이 아니라 최댓값
+    except Exception:                                    # 저장하다 끊긴 빈 파일 등
+        return None
+    받은날 = dt.date.fromtimestamp(os.path.getmtime(path))
+    if 마지막 >= f"{월말:%Y%m%d}2300" or 받은날 > 월말 + dt.timedelta(days=1):
+        return df
+    return None
+
+
 def 시간자료(stn, s, e, 로그):
-    """지점의 s~e 원본을 월별로 받아(완료된 달은 저장 파일 재사용) 하나로 합친다"""
+    """지점의 s~e 원본을 월별로 받아(월말까지 받은 완료된 달은 저장 파일 재사용) 하나로 합친다"""
     os.makedirs(RAW, exist_ok=True)
     today = dt.date.today()
     parts = []
@@ -114,13 +132,14 @@ def 시간자료(stn, s, e, 로그):
         path = os.path.join(RAW, f"{stn}_{ms:%Y%m}.csv")
         월말 = dt.date(ms.year + (ms.month == 12), ms.month % 12 + 1, 1) - dt.timedelta(days=1)
         완료된달 = 월말 < today - dt.timedelta(days=1)
-        if 완료된달 and os.path.exists(path):
-            df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        df = 저장파일(path, 월말) if 완료된달 else None
+        if df is not None:
             상태 = "저장 파일 사용"
         else:
             ms_full = dt.date(ms.year, ms.month, 1)          # 원본 파일은 늘 한 달 전체로 저장
             df = 요청(stn, ms_full, min(월말, today))
-            df.to_csv(path, index=False, encoding="utf-8-sig")
+            df.to_csv(path + ".tmp", index=False, encoding="utf-8-sig")
+            os.replace(path + ".tmp", path)                  # 저장하다 끊겨도 반쪽 파일이 원본 이름으로 남지 않음
             상태 = "받음"
             time.sleep(0.3)
         로그.append({"지점": stn, "월": f"{ms:%Y-%m}", "행수": len(df), "결과": 상태})
