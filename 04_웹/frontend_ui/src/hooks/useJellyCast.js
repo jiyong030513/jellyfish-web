@@ -38,6 +38,7 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
       })
       .catch((e) => {
         if (!alive) return;
+        setList(null); // 이전 날짜의 지도 색이 남지 않게
         setListError(e.message);
         setListLoading(false);
       });
@@ -65,7 +66,7 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
   useEffect(() => {
     let alive = true;
     setTop(null);
-    fetchTop({ date, weeks }).then((r) => alive && setTop(r)).catch(() => alive && setTop({ items: [] }));
+    fetchTop({ date, weeks }).then((r) => alive && setTop(r)).catch(() => alive && setTop({ items: [], failed: true }));
     return () => { alive = false; };
   }, [date, weeks, reloadKey]);
 
@@ -109,7 +110,7 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
     // 데이터
     beaches, selected, selectedId, detail, top, weekLabel: list?.weekLabel, percentOf,
     // 상태
-    listLoading, detailLoading, loading: listLoading || detailLoading || !detail, error, guide,
+    listLoading, detailLoading, loading: listLoading || detailLoading, error, guide,
     // 동작
     select, search, refresh,
   };
