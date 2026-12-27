@@ -26,3 +26,4 @@ services:
         value: system
       - key: ALLOWED_ORIGINS
         sync: false
+      # AI 상담봇을 쓰려면 Render 화면에서 GEMINI_PROXY_URL, GEMINI_PROXY_SECRET, GEMINI_MODEL도 직접 추가 (04_웹/README.md 참고)

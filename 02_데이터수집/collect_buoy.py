@@ -39,7 +39,7 @@ import pandas as pd
 import pymysql
 import requests
 
-from db import DB, KMA_KEY, 백업
+from db import DB, KMA_KEY, 백업, 키_가림
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "추가수집", "buoy")
@@ -66,6 +66,11 @@ DB열 = ["풍속", "풍향", "최대돌풍", "기압", "습도", "기온", "수�
 def 주_시작(d):
     """d가 속한 주의 첫날: 그 주 월요일, 단 1월 1일보다 앞서면 1월 1일"""
     return max(d - dt.timedelta(days=d.weekday()), dt.date(d.year, 1, 1))
+
+
+def 주_끝(d):
+    """d가 속한 주의 마지막 날: 그 주 일요일, 단 연도를 넘으면 12월 31일"""
+    return min(d + dt.timedelta(days=6 - d.weekday()), dt.date(d.year, 12, 31))
 
 
 def 주차(시작일):
@@ -102,7 +107,7 @@ def 요청(stn, s, e):
         except Exception as ex:
             err = ex
             time.sleep(2 * (k + 1))
-    raise RuntimeError(f"요청 실패 ({stn} {s}~{e}): {err}")
+    raise RuntimeError(f"요청 실패 ({stn} {s}~{e}): {키_가림(err)}")
 
 
 def 저장파일(path, 월말):
@@ -284,7 +289,12 @@ def run(dry_run=False, start=None, end=None, stations=None, backup=True):
     접속_확인()
     os.makedirs(OUT, exist_ok=True)
     today = dt.date.today()
-    end = end or today
+    # 주 중간 날짜를 주면 며칠치 평균이 온전한 주간값을 덮어쓴다 → 항상 주 단위로 넓혀서 받는다
+    if start:
+        s0, start = start, 주_시작(start)
+        if s0 > 보호_종료:
+            start = max(start, 보호_종료 + dt.timedelta(days=1))
+    end = min(주_끝(end), today) if end else today
     stations = stations or list(지점)
     최종, 최대번호, 기존ID = 기존_관측()
 

@@ -171,3 +171,36 @@ def test_비시즌에도_상담봇이_예보와_시즌_자료를_받음(서버, 
     행 = chat.collect_forecast(chat.ChatRequest(message="언제 위험해?", beach_id="B1", date=d))
     assert [(r["horizon_weeks"], r["risk_index"], r["risk_level"]) for r in 행] == [(k, None, "자료 없음") for k in (1, 2, 4)]
     assert "8월 3주" in chat.season_text(행)
+
+
+# ---------------------------------------------------------------- 안내 문구: 왜 평년 기준 전망인지
+def test_보고는_있는데_예측만_없으면_자료가_없다고_하지_않음(svc):
+    import ui_api
+    글 = " ".join(ui_api._평년안내(svc, "남해", dt.date(2024, 8, 20)))     # 8/14 보고 10%, 예측은 없음
+    assert "아직 준비되지 않았습니다" in 글 and "2024.08.14" in 글 and "조사 자료가 없어" not in 글
+    assert "대량출현 상태" in ui_api._평년안내(svc, "남해", dt.date(2022, 8, 20))[0]
+    assert "조사 자료가 없어" in ui_api._평년안내(svc, "동해", dt.date(2024, 8, 20))[0]
+
+
+# ---------------------------------------------------------------- 상담봇: 질문에 적은 것이 화면보다 먼저
+@pytest.mark.parametrize("질문, 화면, 답", [
+    ("해운대 4주 뒤에 안전한 곳", 1, 4), ("다음 주 어때?", 4, 1), ("다다음 주는?", 1, 2), ("1주일 뒤", 2, 1),
+    ("여기 안전해?", 2, 2), ("8월 4주에 가도 돼?", 1, 1), ("12주 뒤는?", 1, 1), ("8월4주차 어때", 2, 2),
+])
+def test_기간은_질문이_먼저_없으면_화면(질문, 화면, 답):
+    from jellycast import forecast
+    assert forecast.guess_horizon(질문, default=화면) == 답
+
+
+def test_추천_지역은_질문에_적은_해수욕장을_따름(monkeypatch):
+    from jellycast import chat, forecast
+    곳 = {"B1": ("해운대", "부산시"), "B2": ("화진", "경상북도"), "B3": ("광안리", "부산시")}
+    행 = lambda i, k=1: {"beach_id": i, "beach_name": 곳[i][0], "sido": 곳[i][1], "horizon_weeks": k}
+    부름 = []
+    monkeypatch.setattr(forecast, "beaches", lambda: [{"beach_id": i, "beach_name": n, "sido": s} for i, (n, s) in 곳.items()])
+    monkeypatch.setattr(forecast, "beach_forecast", lambda i, 날짜=None: [행(i)])
+    monkeypatch.setattr(forecast, "safer_beaches", lambda 지역, k, limit=3, 날짜=None: 부름.append((지역, k)) or [])
+    묻기 = lambda 글: [r["beach_id"] for r in chat.collect_forecast(chat.ChatRequest(message=글, beach_id="B2", horizon_weeks=1))]
+    assert 묻기("해운대 4주 뒤에 안전한 곳") == ["B1", "B2"] and 부름[-1] == ("부산시", 4)
+    assert set(묻기("해운대랑 광안리 중 어디가 나아?")) == {"B1", "B3"}
+    assert 묻기("여기 괜찮아?") == ["B2"] and 부름[-1] == ("경상북도", 1)
