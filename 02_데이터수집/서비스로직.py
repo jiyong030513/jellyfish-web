@@ -12,12 +12,17 @@ React 웹의 FastAPI 서버(04_웹/backend/main.py)가 import해서 쓴다.
 """
 import calendar
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 import pandas as pd
 
 from db import 조회
 
 # ---------------------------------------------------------------- SQL (시작할 때 한 번만 조회)
+# "보고"는 v_학습데이터의 권역명·시작일·통합과 같은 값을, 화면에 안 쓰는 k주 전·후 연결 없이 가볍게 계산한다.
+#   ※ 빈칸 규칙(01_DB구축/SQL2_views.sql 맨 위 ①②③)과 통합 식을 고치면 양쪽을 함께 고칠 것
+# "예측"은 권역예측만 읽고, 해수욕장·가중치는 예측_결합()에서 붙인다 (v_해수욕장예측위험도와 같은 값).
 SQL = {
     "해수욕장": """
 SELECT h.해수욕장ID, h.해수욕장명, g.시도명, g.시군명, g.권역명, h.위도, h.경도,
@@ -33,11 +38,29 @@ FROM v_해수욕장주간위험도""",
 SELECT 해수욕장ID, 주변응답수, 주변목격수, 권역목격률, 보정주변목격률, 가중치
 FROM v_해수욕장가중치""",
     "보고": """
-SELECT 권역명, 시작일, 통합
-FROM v_학습데이터""",
+WITH 피벗 AS (   -- 보고·권역마다 어종을 열로, 세 어종 중 값이 하나라도 있는지
+  SELECT o.보고코드, o.권역명, b.시작일, MAX(o.출현율 IS NOT NULL) AS 값있음,
+         MAX(CASE WHEN o.어종명 = '노무라입깃해파리' THEN o.출현율 END) AS 노무라,
+         MAX(CASE WHEN o.어종명 = '보름달물해파리'   THEN o.출현율 END) AS 보름달,
+         MAX(CASE WHEN o.어종명 = '기타해파리'       THEN o.출현율 END) AS 기타
+  FROM 출현기록 o JOIN 주간보고 b ON o.보고코드 = b.보고코드
+  GROUP BY o.보고코드, o.권역명, b.시작일),
+시즌 AS (   -- 같은 해 같은 권역에서 값이 있는 첫 보고와 마지막 보고
+  SELECT 권역명, YEAR(시작일) AS 연도, MIN(시작일) AS 첫보고, MAX(시작일) AS 끝보고
+  FROM 피벗 WHERE 값있음 = 1
+  GROUP BY 권역명, YEAR(시작일))
+SELECT p.권역명, p.시작일,
+       ROUND(100 * (1 - (1 - COALESCE(p.노무라, 0) / 100) * (1 - COALESCE(p.보름달, 0) / 100)
+                      * (1 - COALESCE(p.기타, 0) / 100)), 2) AS 통합
+FROM 피벗 p
+JOIN 권역 r      ON r.권역명 = p.권역명
+LEFT JOIN 시즌 s ON s.권역명 = p.권역명 AND s.연도 = YEAR(p.시작일)
+WHERE p.값있음 = 1 OR (s.첫보고 < p.시작일 AND s.끝보고 > p.시작일)
+ORDER BY p.권역명, p.시작일""",
     "예측": """
-SELECT 해수욕장ID, 권역명, 기준일, 예측기간, 권역급증확률, 가중치, 예측위험지수, 정렬지수
-FROM v_해수욕장예측위험도""",
+SELECT 권역명, 기준일, 예측기간, 급증확률
+FROM 권역예측
+ORDER BY 권역명, 기준일, 예측기간, 모델명""",
     "관측": """
 SELECT 관측소ID, 시작일, 수온
 FROM 관측자료
@@ -49,12 +72,28 @@ WHERE 수온 IS NOT NULL""",
 대량기준 = 50                             # 대량출현: 통합 출현율 50% 이상
 
 
+def 예측_결합(권역예측, 해수욕장, 가중치):
+    """권역예측 × 해수욕장 가중치 → 해수욕장별 예측 위험 지수 (v_해수욕장예측위험도와 같은 열·같은 값).
+    예측위험지수는 1에서 자른 값(표시용), 정렬지수는 자르기 전 값. 반올림은 뷰(실수 ROUND)와 같은 np.round."""
+    if 권역예측.empty:   # 저장된 예측이 없어도 열은 갖춰 두어 평년 기준 전망으로 동작하게 함
+        권역예측 = pd.DataFrame({"권역명": pd.Series(dtype=해수욕장["권역명"].dtype),
+                             "기준일": pd.Series(dtype="datetime64[ns]"),
+                             "예측기간": pd.Series(dtype="int64"), "급증확률": pd.Series(dtype="float64")})
+    h = 해수욕장[["해수욕장ID", "권역명"]].merge(가중치[["해수욕장ID", "가중치"]], on="해수욕장ID")
+    p = 권역예측.rename(columns={"급증확률": "권역급증확률"}).merge(h, on="권역명")
+    p["정렬지수"] = np.round(p["권역급증확률"] * p["가중치"], 4)
+    p["예측위험지수"] = p["정렬지수"].clip(upper=1.0)
+    return p[["해수욕장ID", "권역명", "기준일", "예측기간", "권역급증확률", "가중치", "예측위험지수", "정렬지수"]]
+
+
 def 전체_불러오기():
     """SQL을 모두 실행해 {이름: DataFrame}으로 돌려준다 (날짜 열은 Timestamp)."""
-    d = {k: 조회(v) for k, v in SQL.items()}
+    with ThreadPoolExecutor(3) as pool:   # 3개씩 동시에 조회 (조회마다 접속이 따로라 안전, 실패하면 예외가 그대로 올라감)
+        d = dict(zip(SQL, pool.map(조회, SQL.values())))
     for k, col in [("보고", "시작일"), ("예측", "기준일"), ("관측", "시작일")]:
         if not d[k].empty:
             d[k][col] = pd.to_datetime(d[k][col])
+    d["예측"] = 예측_결합(d["예측"], d["해수욕장"], d["가중치"])
     return d
 
 
