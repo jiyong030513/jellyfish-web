@@ -10,7 +10,8 @@ export const isMock = () => !API_BASE;
 
 async function request(path, options) {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    // 본문이 있을 때만 Content-Type을 보낸다 → GET은 브라우저의 사전 확인(OPTIONS) 요청이 안 생김
+    ...(options?.body ? { headers: { 'Content-Type': 'application/json' } } : {}),
     ...options,
   });
   if (!res.ok) {
