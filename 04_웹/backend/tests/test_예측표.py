@@ -158,3 +158,16 @@ def test_상담봇_캐시도_한국_날짜로_나뉨(시각, monkeypatch):
     시각(2026, 8, 9, 16, 0)
     r = TestClient(main.app).post("/api/chat", json={"message": "예방 수칙"})
     assert r.status_code == 200 and 키들[0][-1] == "2026-08-10"
+
+
+def test_비시즌에도_상담봇이_예보와_시즌_자료를_받음(서버, svc, monkeypatch):
+    """12월 말~4월 초: 1·2·4주 뒤가 모두 비시즌이면 위험지수 열이 NaN이 아니라 None이라 상담봇 조회가 통째로 실패했었다"""
+    from jellycast import chat, forecast
+    d = dt.date(2026, 12, 27)
+    assert 서버.예측표(d)["예측위험지수"].map(lambda v: v is None).all()     # 문제가 생기는 조건 그대로
+    monkeypatch.setitem(forecast._provider, "예측표", 서버.예측표)
+    monkeypatch.setitem(forecast._provider, "svc", lambda: svc)
+    monkeypatch.setattr(forecast, "season", lambda i: {"beach_name": "가", "peak": ["8월 3주 75.0%"]})
+    행 = chat.collect_forecast(chat.ChatRequest(message="언제 위험해?", beach_id="B1", date=d))
+    assert [(r["horizon_weeks"], r["risk_index"], r["risk_level"]) for r in 행] == [(k, None, "자료 없음") for k in (1, 2, 4)]
+    assert "8월 3주" in chat.season_text(행)
