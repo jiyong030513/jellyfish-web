@@ -170,7 +170,21 @@ def 표_읽기(data):
 
 
 # ---------------------------------------------------------------- 실행
+def 최근_못읽음(로그, 오늘, 일수=21):
+    """최근에 등록됐는데 읽지 못한 보고 목록. PDF 양식이 바뀌어도 "성공"으로 끝나 모르고 지나가지 않게 한다.
+    (예전부터 못 읽는 보고는 매주 실패로 뜨지 않도록 뺀다)"""
+    out = []
+    for r in 로그:
+        if r["결과"] == "성공" or "이미" in r["결과"]:         # "이미 DB에 있음", "같은 조사기간 보고가 이미 있음"
+            continue
+        등록 = pd.to_datetime("".join(re.findall(r"\d", r["등록일"]))[:8], format="%Y%m%d", errors="coerce")
+        if pd.isna(등록) or (오늘 - 등록.date()).days <= 일수:   # 등록일을 모르면 알리는 쪽으로
+            out.append(r)
+    return out
+
+
 def main():
+    """끝나면 종료 코드(0 정상, 1 최근 보고를 못 읽음)를 돌려준다. 읽은 보고는 못 읽은 것이 있어도 저장한다"""
     os.makedirs(PDF_DIR, exist_ok=True)
     key = NIFS_KEY
 
@@ -211,10 +225,14 @@ def main():
         time.sleep(0.2)
 
     pd.DataFrame(로그).to_csv(os.path.join(OUT, "수집로그.csv"), index=False, encoding="utf-8-sig")
+    못읽음 = 최근_못읽음(로그, dt.date.today())
+    for r in 못읽음:
+        print(f"[확인 필요] 최근 보고를 읽지 못함: {r['제목']} ({r['등록일']}) → {r['결과']}")
+    코드 = 1 if 못읽음 else 0
     B, O = pd.DataFrame(보고행), pd.DataFrame(출현행)
     if B.empty:
         print("추가할 보고가 없어요. 추가수집/수집로그.csv를 확인하세요.")
-        return
+        return 코드
     B.to_csv(os.path.join(OUT, "06_주간보고_추가.csv"), index=False, encoding="utf-8-sig")
     O.to_csv(os.path.join(OUT, "08_출현기록_추가.csv"), index=False, encoding="utf-8-sig")
     print(f"\n[추출] 주간보고 {len(B)}건 ({B['시작일'].min()} ~ {B['시작일'].max()}), 출현기록 {len(O)}행")
@@ -236,7 +254,8 @@ def main():
         raise
     finally:
         conn.close()
+    return 코드
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

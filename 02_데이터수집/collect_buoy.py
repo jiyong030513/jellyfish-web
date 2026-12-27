@@ -217,7 +217,8 @@ def 기존_관측():
     conn = pymysql.connect(**DB)
     try:
         with conn.cursor() as c:
-            c.execute("SELECT 관측소ID, MAX(시작일) FROM 관측자료 GROUP BY 관측소ID")
+            # 값이 하나도 없는 주는 빼고 센다 → 빈 주로 저장된 곳은 다음 실행에서 다시 받는다
+            c.execute(f"SELECT 관측소ID, MAX(시작일) FROM 관측자료 WHERE COALESCE({', '.join(DB열)}) IS NOT NULL GROUP BY 관측소ID")
             최종 = dict(c.fetchall())
             c.execute("SELECT MAX(CAST(SUBSTRING(관측ID, 2) AS UNSIGNED)) FROM 관측자료")
             최대번호 = c.fetchone()[0] or 0
@@ -226,6 +227,15 @@ def 기존_관측():
     finally:
         conn.close()
     return 최종, 최대번호, 기존ID
+
+
+def 빈주_제외(W, 기존ID):
+    """이미 저장된 주인데 새로 받은 값이 전부 비었으면 뺀다.
+    기상청이 정상 형식에 자료 0행으로 답할 때가 있어, 그대로 쓰면 저장된 값이 NULL로 지워진다."""
+    빈주 = W[DB열].isna().all(axis=1) & np.array([k in 기존ID for k in zip(W["관측소ID"], W["시작일"])], dtype=bool)
+    for r in W[빈주].itertuples():
+        print(f"  [주의] {r.관측소ID} {지점[r.관측소ID]} {r.시작일} 주: 받은 값이 없음 → 저장된 값을 그대로 둠")
+    return W[~빈주]
 
 
 def 적재(W, 최대번호, 기존ID):
@@ -315,7 +325,8 @@ def run(dry_run=False, start=None, end=None, stations=None, backup=True):
 
     if backup:
         print(f"[백업] {백업()}")
-    새로, 갱신 = 적재(W, 최대번호, 기존ID)
+    W = 빈주_제외(W, 기존ID)
+    새로, 갱신 = 적재(W, 최대번호, 기존ID) if len(W) else (0, 0)
     print(f"[DB] 관측자료 새로 추가 {새로}주, 다시 계산해 갱신 {갱신}주")
     return {"새로": 새로, "갱신": 갱신, "주": len(W), "실패지점": 실패}
 
