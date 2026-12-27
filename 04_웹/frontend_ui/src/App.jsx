@@ -10,6 +10,7 @@ import { useJellyCast } from './hooks/useJellyCast.js';
 import { InfoModal } from './components/InfoModal.jsx';
 import { PageBackground } from './components/PageBackground.jsx';
 import { toDots, weekLabel } from './api/week.js';
+import jellyfish from './assets/jellyfish.webp';
 
 const Sheet = lazy(() => import('./dev/Sheet.jsx'));
 
@@ -94,7 +95,7 @@ function JellyCastPage({ forceLoading = false }) {
       {chatOpen
         ? <ChatPanel open onClose={() => setChatOpen(false)} beach={j.selected} horizonWeeks={j.weeks} date={j.date}
             onPick={(id) => { j.select(id); if (window.innerWidth < 720) setChatOpen(false); }} />
-        : <ChatbotLauncher onOpen={() => setChatOpen(true)} imageSrc="/jellyfish.png" />}
+        : <ChatbotLauncher onOpen={() => setChatOpen(true)} imageSrc={jellyfish} />}
       {info && <InfoModal topic={info} onClose={() => setInfo(null)} obs={d?.obs} beachName={d?.beach.name} />}
     </div>
   );
