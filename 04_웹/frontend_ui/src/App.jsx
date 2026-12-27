@@ -9,6 +9,7 @@ import {
 import { useJellyCast } from './hooks/useJellyCast.js';
 import { InfoModal } from './components/InfoModal.jsx';
 import { PageBackground } from './components/PageBackground.jsx';
+import { isMock } from './api/client.js';
 import { toDots, weekLabel } from './api/week.js';
 
 const Sheet = lazy(() => import('./dev/Sheet.jsx'));
@@ -21,8 +22,12 @@ const ATTRIBUTION = (
   </>
 );
 
+// 처음 보여 줄 해수욕장 (서버 목록의 첫 번째). 목록을 기다리지 않고 상세를 같이 부르려고 미리 정해 둔다.
+// 예시 데이터는 번호 체계가 달라서(1, 2, …) 목록의 첫 번째를 쓴다.
+const FIRST_BEACH_ID = isMock() ? null : 'B001';
+
 function JellyCastPage({ forceLoading = false }) {
-  const j = useJellyCast();
+  const j = useJellyCast({ initialBeachId: FIRST_BEACH_ID });
   const mapRef = useRef(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [info, setInfo] = useState(null); // 위쪽 메뉴 팝업: '데이터 출처' | '모델 안내' | '관측소 정보'

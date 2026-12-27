@@ -2,7 +2,7 @@
    - 날짜 변경 / 업데이트 버튼 → 목록 + 상세 다시 불러옴 (그동안 로딩 화면)
    - 해수욕장 선택(지도 클릭·검색) → 상세만 다시 불러옴
    - 지도색 기준 · 예측 기간 → 이미 받은 값으로 지도 색만 바뀜 (서버 요청 없음) */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchBeaches, fetchBeachDetail, fetchTop } from '../api/client.js';
 import { today } from '../api/week.js';
 
@@ -17,12 +17,10 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
   const [guide, setGuide] = useState('지도에서 해수욕장을 선택해 정보를 확인하세요.');
 
   const [list, setList] = useState(null);       // { weekLabel, beaches }
-  const [detail, setDetail] = useState(null);   // fetchBeachDetail 결과
+  const [detailResult, setDetailResult] = useState(null); // { key, data } 또는 { key, error }
   const [listLoading, setListLoading] = useState(true);
-  const [detailLoading, setDetailLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [listError, setListError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const reqId = useRef(0);
 
   // 목록: 날짜가 바뀌거나 업데이트를 누르면
   useEffect(() => {
@@ -32,24 +30,34 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
       .then((res) => {
         if (!alive) return;
         setList(res);
-        setError(null);
-        setSelectedId((cur) => cur ?? res.beaches[0]?.id ?? null);
+        setListError(null);
+        // 선택한 곳이 목록에 없으면(처음 값이 사라진 경우 등) 목록의 첫 번째로 바꾼다
+        setSelectedId((cur) => (res.beaches.some((b) => b.id === cur) ? cur : res.beaches[0]?.id ?? cur));
+        setListLoading(false);
       })
-      .catch((e) => alive && setError(e.message))
-      .finally(() => alive && setListLoading(false));
+      .catch((e) => {
+        if (!alive) return;
+        setListError(e.message);
+        setListLoading(false);
+      });
     return () => { alive = false; };
   }, [date, reloadKey]);
 
   // 상세: 선택한 해수욕장 · 날짜가 바뀌거나 업데이트를 누르면
+  // 결과에 '어떤 조건으로 불렀는지'(key)를 같이 적어, 지금 조건과 다른 결과·오류는 화면에 쓰지 않는다
+  const detailKey = `${selectedId}|${date}|${reloadKey}`;
   useEffect(() => {
-    if (selectedId == null) return;
-    const id = ++reqId.current;
-    setDetailLoading(true);
+    if (selectedId == null) return undefined;
+    let alive = true;
     fetchBeachDetail(selectedId, { date })
-      .then((res) => { if (id === reqId.current) { setDetail(res); setError(null); } })
-      .catch((e) => id === reqId.current && setError(e.message))
-      .finally(() => id === reqId.current && setDetailLoading(false));
-  }, [selectedId, date, reloadKey]);
+      .then((data) => alive && setDetailResult({ key: detailKey, data }))
+      .catch((e) => alive && setDetailResult({ key: detailKey, error: e.message }));
+    return () => { alive = false; };
+  }, [selectedId, date, detailKey]);
+  const current = detailResult?.key === detailKey ? detailResult : null;
+  const detail = current?.data ?? null;
+  const detailLoading = selectedId != null && !current;
+  const error = listError ?? current?.error ?? null;
 
   // 위험 상위 10곳: 날짜 · 예측 기간 · 업데이트
   const [top, setTop] = useState(null);
