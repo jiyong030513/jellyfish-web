@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "02_데이터수집"))
 sys.path.insert(0, WEB)
 
-from 서비스로직 import (SQL, 등급, 회색, 등급_구하기, 대상주, 월_주차, pct,  # noqa: E402
+from 서비스로직 import (SQL, 등급, 회색, 등급_구하기, 대상주, 오늘, 월_주차, pct,  # noqa: E402
                     전체_불러오기, 위험도서비스, 한글날짜)
 
 FRONT = os.environ.get("FRONT_PORT", "5173")
@@ -55,11 +55,12 @@ def svc():
 def 예측표(날짜):
     """날짜별 예측표는 한 번 계산하면 기억해 둠 (DB 다시 불러오기 때 비움)"""
     c = _state["예측"]
-    if 날짜 not in c:
+    표 = c.get(날짜)
+    if 표 is None:
         if len(c) > 60:
             c.clear()
-        c[날짜] = svc().예측표(날짜)
-    return c[날짜]
+        표 = c[날짜] = svc().예측표(날짜)
+    return 표                       # c[날짜]를 다시 읽지 않음 (그 사이 다른 요청이 비웠을 수 있음)
 
 
 # ---------------------------------------------------------------- JSON 변환 (NaN → null, 날짜 → 'YYYY-MM-DD')
@@ -85,7 +86,7 @@ def js(o):
 
 def 날짜_읽기(s):
     if not s:
-        return dt.date.today()
+        return 오늘()
     try:
         return dt.date.fromisoformat(s)
     except ValueError:

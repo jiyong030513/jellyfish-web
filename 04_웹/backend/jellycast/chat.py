@@ -17,6 +17,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from 서비스로직 import 오늘
+
 from . import forecast, guard
 from .rag import KnowledgeBase
 
@@ -160,7 +162,7 @@ def season_text(rows: list[dict]) -> str:
 
 def build_prompt(req: ChatRequest, rows: list[dict], chunks) -> str:
     docs = "\n\n".join(c.as_context() for c in chunks) or "(관련 자료 없음)"
-    기준 = req.date or dt.date.today()
+    기준 = req.date or 오늘()
     return (f"[기준 날짜] {기준:%Y-%m-%d} (사용자가 화면에서 고른 날짜. '다음 주'는 이 날짜 기준)\n\n"
             f"[예보 데이터]\n{format_forecast(rows)}\n\n"
             f"[시즌 자료: 2014년부터 주간보고로 계산한 평년 출현율, 시기를 물을 때만 사용]\n{season_text(rows)}\n\n"
@@ -236,7 +238,7 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
     cache_key = None
     if not req.history:
         cache_key = (" ".join(req.message.split()).lower(), req.beach_id, req.horizon_weeks,
-                     str(req.date or dt.date.today()))
+                     str(req.date or 오늘()))
         cached = guard.cache_get(cache_key)
         if cached:
             return ChatResponse(**cached)

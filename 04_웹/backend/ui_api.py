@@ -10,7 +10,7 @@ import datetime as dt
 import pandas as pd
 from fastapi import APIRouter, HTTPException
 
-from 서비스로직 import 없음, 월_주차, 한글날짜
+from 서비스로직 import 없음, 오늘, 월_주차, 한글날짜
 
 router = APIRouter()
 _p = {"svc": None, "예측표": None}
@@ -22,7 +22,7 @@ def 연결(svc, 예측표):
 
 def _날짜(s: str) -> dt.date:
     if not s:
-        return dt.date.today()
+        return 오늘()
     try:
         return dt.date.fromisoformat(s)
     except ValueError:

@@ -12,6 +12,7 @@ import datetime as dt
 import re
 
 from 서비스로직 import 등급_구하기, 대상주, 지수_표시, 한글날짜
+from 서비스로직 import 오늘 as 한국오늘            # 아래 함수들의 변수 '오늘'과 겹치지 않게
 
 # main.py가 시작할 때 연결해 준다: svc() → 위험도서비스, 예측표(날짜) → 예측표(DataFrame)
 _provider = {"svc": None, "예측표": None}
@@ -93,14 +94,14 @@ def _rows(p, 오늘) -> list[dict]:
 
 def beach_forecast(beach_id: str, 날짜: dt.date | None = None) -> list[dict]:
     """선택한 해수욕장의 1·2·4주 뒤 (화면에서 고른 날짜 기준, 없으면 오늘 → 상세 패널과 같은 값)"""
-    오늘 = 날짜 or dt.date.today()
+    오늘 = 날짜 or 한국오늘()
     p = _provider["예측표"](오늘)
     return _rows(p[p["해수욕장ID"] == beach_id].sort_values("예측기간"), 오늘)
 
 
 def safer_beaches(region: str | None, horizon: int, limit: int = 3, 날짜: dt.date | None = None) -> list[dict]:
     """같은 지역(region=None이면 전국)에서 k주 뒤 위험 지수가 낮은 해수욕장 (대안 추천용)"""
-    오늘 = 날짜 or dt.date.today()
+    오늘 = 날짜 or 한국오늘()
     s = _svc()
     p = _provider["예측표"](오늘)
     if region:
