@@ -1,9 +1,10 @@
 /* 화면 상태와 데이터 흐름을 한 곳에서 관리
    - 날짜 변경 / 업데이트 버튼 → 목록 + 상세 다시 불러옴 (그동안 로딩 화면)
    - 해수욕장 선택(지도 클릭·검색) → 상세만 다시 불러옴
+   - 5분 안에 본 조건은 client.js가 기억한 값을 쓰고, 업데이트 버튼은 그 기억을 모두 비우고 새로 받음
    - 지도색 기준 · 예측 기간 → 이미 받은 값으로 지도 색만 바뀜 (서버 요청 없음) */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchBeaches, fetchBeachDetail, fetchTop } from '../api/client.js';
+import { clearCache, fetchBeaches, fetchBeachDetail, fetchTop } from '../api/client.js';
 import { today } from '../api/week.js';
 
 const norm = (s) => s.replace(/\s+/g, '').replace(/해수욕장$/, '').toLowerCase();
@@ -68,7 +69,10 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
     return () => { alive = false; };
   }, [date, weeks, reloadKey]);
 
-  const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
+  const refresh = useCallback(() => {
+    clearCache();
+    setReloadKey((k) => k + 1);
+  }, []);
 
   const select = useCallback((id) => {
     setSelectedId(id);
