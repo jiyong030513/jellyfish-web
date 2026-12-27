@@ -22,7 +22,7 @@ export function ChatPanel({ open, onClose, beach, horizonWeeks, date, onPick }) 
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, sending]);
+  }, [messages, sending, open]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
@@ -41,14 +41,15 @@ export function ChatPanel({ open, onClose, beach, horizonWeeks, date, onPick }) 
       const res = await sendChat({ message, beachId: beach?.id, horizonWeeks, date, history });
       setMessages((m) => [...m, { role: 'model', text: res.answer, emergency: res.emergency, sources: res.sources ?? [], places: uniquePlaces(res.forecast) }]);
     } catch (err) {
-      setMessages((m) => [...m, { role: 'model', error: true, text: err.detail || '답변을 받지 못했어요. 잠시 후 다시 시도해 주세요. 응급 상황이면 바로 119에 신고하세요.' }]);
+      const reason = err.detail || '답변을 받지 못했어요. 잠시 후 다시 시도해 주세요.';
+      setMessages((m) => [...m, { role: 'model', error: true, text: `${reason} 응급 상황이면 바로 119에 신고하세요.` }]);
       console.error('[jellycast] chat', err);
     } finally {
       setSending(false);
     }
   }
 
-  if (!open) return null;
+  if (!open) return null; // 닫아도 컴포넌트는 남아 있어 대화가 유지된다
   return (
     <section className="jc-chat" role="dialog" aria-label="해파리 AI 가이드">
       <header className="jc-chat__head">

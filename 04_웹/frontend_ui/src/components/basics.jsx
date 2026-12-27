@@ -1,6 +1,7 @@
 /* 기본 조각: 브랜드, 버튼, 입력, 선택, 범례, 정보, 배지, 지도 조각, 로딩
    시트의 컴포넌트 이름을 주석으로 달아 두었습니다. */
 import { useMemo, useRef, useState } from 'react';
+import { findBeaches } from '../search.js';
 import { SearchIcon, CalendarIcon, RefreshIcon, ExpandIcon, JellyfishIcon } from './icons.jsx';
 import { riskLevel } from '../styles/tokens.js';
 
@@ -97,24 +98,11 @@ export function DateField({ label = '조회 날짜', value, onChange }) {
 }
 
 /* ───────────── 입력/해수욕장검색 ───────────── */
-const _norm = (s) => String(s ?? '').replace(/\s+/g, '').toLowerCase();
-
-/* 자동완성: 입력하면 이름(앞글자 일치 우선) → 지역 순으로 최대 8곳 목록, ↑↓·Enter·Esc 지원 */
+/* 자동완성: 입력하면 이름(정확히 같은 곳 → 앞글자 일치 우선) → 지역 순으로 최대 8곳 목록, ↑↓·Enter·Esc 지원 */
 export function BeachSearch({ value, onChange, onSubmit, onPick, items = [], placeholder = '해수욕장명 또는 지역명을 검색하세요' }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const key = _norm(value);
-  const matches = useMemo(() => {
-    if (!key) return [];
-    const starts = [], inName = [], inRegion = [];
-    for (const b of items) {
-      const n = _norm(b.name);
-      if (n.startsWith(key)) starts.push(b);
-      else if (n.includes(key)) inName.push(b);
-      else if (_norm(b.region).includes(key)) inRegion.push(b);
-    }
-    return [...starts, ...inName, ...inRegion].slice(0, 8);
-  }, [items, key]);
+  const matches = useMemo(() => findBeaches(items, value).slice(0, 8), [items, value]);
   const show = open && matches.length > 0;
 
   const pick = (b) => { onChange?.(b.name); onPick?.(b.id); setOpen(false); setActive(-1); };
