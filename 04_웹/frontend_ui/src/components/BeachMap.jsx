@@ -38,7 +38,7 @@ export const BeachMap = forwardRef(function BeachMap({ beaches, selectedId, perc
     L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map);
     // 처음부터 선택한 해수욕장으로 연다 (전국을 먼저 받고 확대하면 그만큼 늦게 보임)
     const b = beaches.find((x) => x.id === selectedId);
-    if (b?.lat != null && b.lng != null) { map.setView([b.lat, b.lng], 10); lastSelected.current = selectedId; }
+    if (b) { map.setView([b.lat, b.lng], 10); lastSelected.current = selectedId; }
     else map.fitBounds(KOREA_BOUNDS);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -56,10 +56,8 @@ export const BeachMap = forwardRef(function BeachMap({ beaches, selectedId, perc
   // 마커 다시 그리기 (목록·색 기준·선택이 바뀔 때)
   useEffect(() => {
     const layer = layerRef.current;
-    if (!layer) return;
     layer.clearLayers();
     beaches.forEach((b) => {
-      if (b.lat == null || b.lng == null) return;
       const pct = percentOf(b);
       const lv = riskLevel(pct);
       const tip = `<strong>${escapeHtml(b.name)}</strong> · ${lv.label}${pct != null ? ` ${formatPct(pct)}` : ''}`;
@@ -82,7 +80,7 @@ export const BeachMap = forwardRef(function BeachMap({ beaches, selectedId, perc
   useEffect(() => {
     const map = mapRef.current;
     const b = beaches.find((x) => x.id === selectedId);
-    if (!map || b?.lat == null || b.lng == null || lastSelected.current === selectedId) return;
+    if (!map || !b || lastSelected.current === selectedId) return;
     const first = lastSelected.current == null;
     lastSelected.current = selectedId;
     if (first) map.setView([b.lat, b.lng], 10);

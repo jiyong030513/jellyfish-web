@@ -5,14 +5,11 @@ DB의 원래 뷰와 값이 같은지까지 확인하려면 환경변수 DB_EQUIV
 """
 import datetime as dt
 import os
-import sys
 
 import pandas as pd
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "02_데이터수집")))
-
-import 서비스로직 as L  # noqa: E402
+import 서비스로직 as L
 
 예측열 = ["해수욕장ID", "권역명", "기준일", "예측기간", "권역급증확률", "가중치", "예측위험지수", "정렬지수"]
 

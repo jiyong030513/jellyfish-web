@@ -18,7 +18,7 @@ API: 기상청 API허브 kma_buoy2.php (텍스트, 쉼표 구분, #은 주석)
   - 시작일 = 그 주 첫날, 연도 = 시작일 연도, 주차 = 1월 1일이 든 주를 1주로 하는 순번
   - 평균: 풍속·기압·습도·기온·수온·유의파고·평균파고·파주기 / 최댓값: 최대돌풍·최대파고
   - 풍향·파향: 각도 평균 (sin·cos 평균 → atan2, 0~360)
-  - 이상값: 돌풍 60 m/s 초과 시간값 제외, 습도 10% 미만 시간값 제외(주간값이 10% 미만이어도 NULL)
+  - 이상값: 돌풍 60 m/s 초과 시간값 제외, 습도 10% 미만 시간값 제외
   - 물리적 범위 밖 시간값 제외 (파고 0~25 m, 파주기 0~30 s, 기압 900~1080 hPa, 기온 -30~45, 수온 -3~35 ℃ 등)
   - 결측(-99): NULL. 소수점 3자리 반올림 (풍향·파향 2자리)
 
@@ -82,10 +82,11 @@ def 주차(시작일):
 
 # ---------------------------------------------------------------- API
 def 월_목록(시작, 끝):
+    """시작~끝에 걸친 달마다 (첫날, 마지막 날)"""
     m = dt.date(시작.year, 시작.month, 1)
     while m <= 끝:
         nxt = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
-        yield max(m, 시작), min(nxt - dt.timedelta(days=1), 끝)
+        yield m, nxt - dt.timedelta(days=1)
         m = nxt
 
 
@@ -133,16 +134,14 @@ def 시간자료(stn, s, e, 로그):
     os.makedirs(RAW, exist_ok=True)
     today = dt.date.today()
     parts = []
-    for ms, me in 월_목록(s, e):
+    for ms, 월말 in 월_목록(s, e):
         path = os.path.join(RAW, f"{stn}_{ms:%Y%m}.csv")
-        월말 = dt.date(ms.year + (ms.month == 12), ms.month % 12 + 1, 1) - dt.timedelta(days=1)
         완료된달 = 월말 < today - dt.timedelta(days=1)
         df = 저장파일(path, 월말) if 완료된달 else None
         if df is not None:
             상태 = "저장 파일 사용"
         else:
-            ms_full = dt.date(ms.year, ms.month, 1)          # 원본 파일은 늘 한 달 전체로 저장
-            df = 요청(stn, ms_full, min(월말, today))
+            df = 요청(stn, ms, min(월말, today))              # 원본 파일은 늘 한 달 전체로 저장
             df.to_csv(path + ".tmp", index=False, encoding="utf-8-sig")
             os.replace(path + ".tmp", path)                  # 저장하다 끊겨도 반쪽 파일이 원본 이름으로 남지 않음
             상태 = "받음"
@@ -200,8 +199,6 @@ def 주간집계(h, stn, 주들):
             r[c] = round(float(g[c].max()), 3) if g[c].notna().any() else np.nan
         for c in 각도열:
             r[c] = 각도평균(g[c])
-        if pd.notna(r["습도"]) and r["습도"] < 10:
-            r["습도"] = np.nan
         rows.append(r)
     return pd.DataFrame(rows)
 

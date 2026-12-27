@@ -3,7 +3,6 @@
 실행: pytest -q   (04_웹/backend 폴더에서)
 """
 import json
-import os
 import sys
 import threading
 import types
@@ -11,10 +10,6 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
-
-BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, BACKEND)
-sys.path.insert(0, os.path.join(BACKEND, "..", "..", "02_데이터수집"))
 
 META_항목 = {"보고기간", "보고연도", "해수욕장수", "불러온시각", "등급"}
 
@@ -173,12 +168,6 @@ def 갱신(monkeypatch):
 성공 = (200, {"불러온시각": "2026-12-25 10:10:00", "갱신됨": True, "재시도초": 600})
 
 
-def test_바로_갱신되면_한_번만_요청(갱신):
-    갱신.답 = [성공]
-    assert 갱신.mod.웹_갱신(갱신.url) == "성공"
-    assert len(갱신.받은) == 1 and 갱신.시계.잔 == []
-
-
 def test_막히면_재시도초만큼_기다렸다가_다시(갱신):
     갱신.답 = [막힘, 성공]
     assert 갱신.mod.웹_갱신(갱신.url) == "성공"
@@ -248,4 +237,4 @@ def test_웹_갱신_실패는_종료_코드에_반영(갱신, monkeypatch, tmp_p
         assert m.main() == 코드
     finally:
         sys.stdout.f.close()
-    assert len(갱신.받은) == (1 if 주소있음 else 0)
+    assert len(갱신.받은) == (1 if 주소있음 else 0) and 갱신.시계.잔 == []

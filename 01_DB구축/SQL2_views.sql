@@ -102,8 +102,7 @@ WITH 기준 AS (
     SELECT 권역명, 월, 주차,
            MAX(CASE WHEN 어종명 = '노무라입깃해파리' THEN 기준출현율 END) AS 노무라,
            MAX(CASE WHEN 어종명 = '보름달물해파리'   THEN 기준출현율 END) AS 보름달,
-           MAX(CASE WHEN 어종명 = '기타해파리'       THEN 기준출현율 END) AS 기타,
-           MIN(보간) AS 보간
+           MAX(CASE WHEN 어종명 = '기타해파리'       THEN 기준출현율 END) AS 기타
     FROM v_권역기준곡선 GROUP BY 권역명, 월, 주차),
   최종 AS (
     SELECT h.해수욕장ID, h.해수욕장명, g.시도명, g.시군명, g.권역명, h.관측소ID, k.월, k.주차, wt.가중치,

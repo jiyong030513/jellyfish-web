@@ -151,17 +151,13 @@ def collect_forecast(req: ChatRequest) -> list[dict]:
         return []
 
 
-def _num(x) -> str:
-    return "?" if x is None else f"{float(x):.2f}"
-
-
 def format_forecast(rows: list[dict]) -> str:
     if not rows:
         return "(조회된 예보 없음 — 예보 수치를 말하지 말 것)"
     lines = []
     for r in rows:
         lines.append(f"- [{r['kind']}] {r['beach_name']}({r.get('sido', '')}) {r['horizon_weeks']}주 뒤"
-                     f"(대상 주: {r.get('target_week', '?')}): 위험 지수 {r.get('risk_text') or _num(r.get('risk_index'))} → {r['risk_level']}"
+                     f"(대상 주: {r.get('target_week', '?')}): 위험 지수 {r['risk_text']} → {r['risk_level']}"
                      f" / 기준일 {r.get('base_date', '?')}")
     return "\n".join(lines)
 

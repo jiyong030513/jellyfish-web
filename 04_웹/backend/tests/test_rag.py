@@ -12,9 +12,8 @@ import numpy as np
 import pytest
 
 BACKEND = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BACKEND))
 
-from jellycast.rag import KnowledgeBase, TfidfIndex  # noqa: E402
+from jellycast.rag import KnowledgeBase, TfidfIndex
 
 QUERIES = [
     "쏘였어요", "해운대 다음 주 가도 돼?", "래시가드 입어야 해?", "노무라입깃해파리 생김새", "식초로 씻어도 돼?",

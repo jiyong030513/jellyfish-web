@@ -1,10 +1,9 @@
 """예보 조회: 질문에 나온 해수욕장·지역을 찾아 1·2·4주 뒤 위험 지수를 가져온다.
 
-원본(jellycast-chat)은 SQL 3개로 따로 조회했지만, 여기서는 웹 화면과 같은 자료를 쓴다.
+웹 화면과 같은 자료를 쓴다.
   - 서버(main.py)가 시작할 때 DB에서 읽어 둔 자료(서비스로직.위험도서비스)를 그대로 사용
   - 1·2·4주 뒤 값은 화면과 같은 규칙(최근 14일 안 주간보고 → 모델 예측, 없으면 평년 기준 전망)
   → 상담봇 숫자와 지도·상세 패널 숫자가 항상 같다
-함수 이름과 반환 키(beach_id, beach_name, sido, horizon_weeks, risk_index ...)는 원본과 같아서 chat.py는 그대로 쓴다.
 """
 from __future__ import annotations
 
@@ -23,8 +22,6 @@ def 연결(svc, 예측표):
 
 
 def _svc():
-    if _provider["svc"] is None:
-        raise RuntimeError("예보 자료가 아직 연결되지 않았습니다 (main.py 시작 전)")
     return _provider["svc"]()
 
 
@@ -37,11 +34,6 @@ REGIONS = {  # 질문에 나올 수 있는 말 → 시도명에서 찾을 글자
     "전북": ["전라북", "전북"], "전라북도": ["전라북", "전북"],
     "충남": ["충청남", "충남"], "충청남도": ["충청남", "충남"],
 }
-
-
-def risk_level(x) -> str:
-    """위험 등급: 화면과 같은 4단계 (낮음 <0.2 / 보통 / 높음 ≥0.4 / 매우 높음 ≥0.6, 값 없으면 '자료 없음')"""
-    return 등급_구하기(x)[0]
 
 
 def beaches() -> list[dict]:
@@ -87,7 +79,7 @@ def _rows(p, 오늘) -> list[dict]:
         out.append({"beach_id": r.해수욕장ID, "beach_name": b.해수욕장명, "sido": b.시도명,
                     "horizon_weeks": int(r.예측기간),
                     "target_week": 대상주(오늘, int(r.예측기간))["라벨"],
-                    "risk_index": v, "risk_level": risk_level(v),
+                    "risk_index": v, "risk_level": 등급_구하기(v)[0],
                     "risk_text": 지수_표시(r.예측위험지수, r.정렬지수),          # 화면과 같은 표기 (예: 5.8%, 100% (상한))
                     "base_date": (f"{한글날짜(r.기준일)} 주간보고 기준 예측" if r.방식 == "모델" else "평년 기준 전망")})
     return out

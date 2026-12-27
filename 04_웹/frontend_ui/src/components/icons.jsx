@@ -1,7 +1,6 @@
 /* 아이콘 (아이콘/검색 · 달력 · 새로고침 · 전국보기, 브랜드/로고)
    모두 currentColor 선 아이콘이라 color 로 색을 바꾼다.
-   ※ 로고(해파리)는 시트 모양을 따라 그린 근사본입니다. Figma 원본 SVG를 내보내면
-     <BrandLogo src="/logo.svg" /> 처럼 교체할 수 있어요. */
+   ※ 로고(해파리)는 시트 모양을 따라 그린 근사본입니다. */
 
 const base = (size) => ({
   width: size,

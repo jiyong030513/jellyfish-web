@@ -11,17 +11,11 @@
 }
 li > .jc-top__row:hover { background: var(--color-background-raised); border-radius: 12px; }
 .jc-top__row.is-selected { background: var(--color-background-raised); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-border-strong); }
-div.jc-top__row, li.jc-top__row { cursor: default; justify-content: space-between; }
+li.jc-top__row { cursor: default; justify-content: space-between; }
 .jc-top__rank { width: 20px; flex: none; text-align: center; }
 .jc-top__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .jc-top__name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- 챗봇 열기 버튼: 말풍선을 조금 작게 (오른쪽 카드 숫자를 가리지 않게) ---------- */
-.jc-chatbot { right: 16px; gap: 10px; }
-.jc-chatbot__bubble { padding: 10px 14px; border-radius: 14px; gap: 2px; transition: opacity .2s, transform .2s; }
-.jc-chatbot__avatar img, .jc-chatbot__fallback { width: 64px; height: 64px; }
-.jc-chatbot.is-scrolled .jc-chatbot__bubble { opacity: 0; transform: translateX(8px); pointer-events: none; }
-.jc-chatbot.is-scrolled:hover .jc-chatbot__bubble, .jc-chatbot.is-scrolled:focus-visible .jc-chatbot__bubble { opacity: 1; transform: none; }
 
 /* ---------- 위쪽 메뉴 설명 팝업 ---------- */
 .jc-info-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .6); }
@@ -30,8 +24,6 @@ div.jc-top__row, li.jc-top__row { cursor: default; justify-content: space-betwee
 .jc-info__row { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--color-border-subtle); }
 .jc-info__row:last-child { border-bottom: 0; }
 .jc-info__note { margin: 12px 0 0; }
-.jc-nav__item { cursor: pointer; }
-.jc-chatbot__avatar img { filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .35)); }
 
 /* ---------- 챗봇 답 아래 📍 해수욕장 버튼 ---------- */
 .jc-chat__places { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -48,7 +40,6 @@ div.jc-top__row, li.jc-top__row { cursor: default; justify-content: space-betwee
   .demo-grid > .jc-map-card { grid-column: 1 / -1; order: -1; }   /* 지도를 맨 위에 크게 */
   .jc-summary, .jc-map-card, .jc-forecast, .jc-obs { min-height: 0; }
   .jc-map { height: 480px; }
-  .jc-map--loading { height: 480px; }
 
   .jc-chart-card { overflow-x: auto; }
   .jc-chart { min-width: 760px; }   /* 글자가 너무 작아지지 않게, 좁으면 옆으로 밀어서 봄 */
@@ -63,44 +54,31 @@ div.jc-top__row, li.jc-top__row { cursor: default; justify-content: space-betwee
 
   .demo-search-row__inputs { flex-direction: column; align-items: stretch; }
   .jc-search, .jc-date { width: 100%; flex: none; }
-  .jc-search { flex-wrap: nowrap; }
 
-  .demo-page { overflow-x: hidden; }
   .demo-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
   .demo-grid > *, .demo-col > * { min-width: 0; }
   .jc-legend--grid { grid-template-columns: 1fr; }
   .jc-toggle > *, .jc-tabs > * { flex: 1 1 0; width: auto; min-width: 0; }
-  .jc-search__btn, .jc-search button { width: 72px; flex: none; }
   .jc-card__head { flex-wrap: wrap; }
   .jc-chart-card .jc-card__head { flex-direction: column; align-items: flex-start; }
   .demo-col { gap: 16px; }
   .jc-card { padding: 20px; border-radius: 16px; }
   .jc-map { height: 360px; margin-top: 16px; }
-  .jc-map--loading { height: 360px; }
 
   .jc-top__list { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
   .jc-notice { flex-direction: column; align-items: flex-start; padding: 20px; min-height: 0; }
   .jc-footer { flex-direction: column; align-items: flex-start; gap: 16px; padding: 40px 0; }
-  .jc-footer__links { flex-wrap: wrap; gap: 16px; }
 
   /* 챗봇: 열기 버튼은 작게, 대화창은 화면 전체 */
   .jc-chatbot { right: 16px; bottom: 16px; }
   .jc-chatbot__bubble { display: none; }
-  .jc-chatbot__avatar img, .jc-chatbot__fallback { width: 64px; height: 64px; }
   .jc-chat { inset: 0; right: 0; bottom: 0; width: auto; height: 100dvh; border-radius: 0; }
   .jc-chat__msg { max-width: 92%; }
   .jc-chat__chip, .jc-chat__send { min-height: 44px; }
 }
 
-/* 위쪽 소개: 영문 작은 제목(JELLYFISH RISK MONITOR)을 뺀 뒤 간격 */
-.jc-intro--plain { padding-top: 40px; }
-.jc-intro--plain .text-display { margin-top: 0; }
-@media (max-width: 640px) { .jc-intro--plain { padding-top: 24px; } }
+@media (max-width: 640px) { .jc-intro { padding-top: 24px; } }
 
-/* 페이지 배경: 피그마 네 모서리 유리 도형(PageBackground). 바탕색은 이미지와 같은 #050506이어야 이음매가 안 보임
-   컨테이너 아래 여백은 빼야 아래 도형이 푸터 뒤에 걸침 (휴대폰은 챗봇 버튼 자리 때문에 아래 여백 유지) */
-.demo-page { background: #050506; }
-@media (min-width: 641px) { .demo-container { padding-bottom: 0; } }
 
 /* 검색 자동완성 목록 */
 .jc-search { position: relative; z-index: 1000; }   /* 지도(Leaflet 400~)보다 위 */
@@ -110,4 +88,4 @@ div.jc-top__row, li.jc-top__row { cursor: default; justify-content: space-betwee
   background: var(--color-background-raised, #16171b); box-shadow: var(--shadow-card-outline), 0 12px 32px rgba(0, 0, 0, .5);
 }
 .jc-suggest__item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left; }
-.jc-suggest__item.is-active { background: var(--color-background-hover, rgba(255, 255, 255, .08)); }
+.jc-suggest__item.is-active { background: rgba(255, 255, 255, .08); }

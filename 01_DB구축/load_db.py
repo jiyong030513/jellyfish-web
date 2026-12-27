@@ -3,7 +3,7 @@
 사용법: pip install pymysql pandas
         먼저 SQL1_create_tables.sql 실행 -> python load_db.py -> SQL2_views.sql 실행
 """
-import os, math, pandas as pd, pymysql
+import os, pandas as pd, pymysql
 
 DB = dict(host="localhost", port=3306, user="root", password=os.environ.get("MYSQL_PWD", ""),
           database="jellyfish", charset="utf8mb4")
@@ -18,13 +18,7 @@ TABLES = [("관측소", "03_관측소.csv"), ("권역", "01_권역.csv"), ("시�
 
 def clean(v):
     """pandas 결측(NaN, NA)을 SQL NULL(None)로 바꾼다."""
-    if v is None or v is pd.NA:
-        return None
-    if isinstance(v, float) and math.isnan(v):
-        return None
-    if hasattr(v, "item"):          # numpy 숫자 -> 파이썬 숫자
-        return v.item()
-    return v
+    return None if pd.isna(v) else v.item() if hasattr(v, "item") else v   # numpy 숫자 -> 파이썬 숫자
 
 
 def load(conn, table, file):

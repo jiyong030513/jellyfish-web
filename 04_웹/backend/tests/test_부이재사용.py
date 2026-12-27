@@ -4,12 +4,9 @@
 """
 import datetime as dt
 import os
-import sys
 
 import pandas as pd
 import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "02_데이터수집"))
 
 import collect_buoy as cb
 

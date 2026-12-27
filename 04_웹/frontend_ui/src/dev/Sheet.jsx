@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   ServiceHeader, ServiceIntro, BeachSearch, DateField, QueryBasis, UpdateBar,
   BeachSummaryCard, BeachMapCard, ForecastCard, ObservationCard, ForecastNotice, SeasonChartCard,
-  ServiceFooter, ChatbotLauncher, GlassBackdrop, MapMarker, MapLabel,
+  ServiceFooter, ChatbotLauncher, MapMarker, MapLabel,
   // 시트 보기용 기본 조각
   SearchIcon, CalendarIcon, RefreshTile, ExpandIcon, BrandLogo, HeaderBrand, FooterBrand, NavItem, FooterLink,
   GuideButton, SearchButton, UpdateButton, NationwideButton, DateInput, MapBasisToggle, PeriodTabs,
@@ -25,7 +25,6 @@ function MapPlaceholder() {
   );
 }
 
-/* Figma 컴포넌트 시트와 같은 순서로 모아 보기 */
 export default function Sheet() {
   const [date, setDate] = useState('2026-11-11');
   const [basis, setBasis] = useState('average');
@@ -65,7 +64,7 @@ export default function Sheet() {
       <S name="지도/확대축소"><ZoomControls /></S>
       <S name="배지/위험등급" row>
         <div className="demo-dark-box">
-          {['veryHigh', 'high', 'medium', 'low', 'noData'].map((l) => <RiskBadge key={l} level={l} />)}
+          {[60, 40, 20, 0, null].map((p) => <RiskBadge key={p} percent={p} />)}
         </div>
       </S>
       <S name="로딩/기본요소" row>

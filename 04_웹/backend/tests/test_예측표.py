@@ -3,17 +3,13 @@
 실행: pytest -q   (04_웹/backend 폴더에서)
 """
 import datetime as dt
-import os
-import sys
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import main  # noqa: E402  (02_데이터수집 폴더를 import 경로에 넣어 줌)
-import 서비스로직 as L  # noqa: E402
+import 서비스로직 as L
 
 
 def _자료():

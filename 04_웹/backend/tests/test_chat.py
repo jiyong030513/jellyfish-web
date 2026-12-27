@@ -2,16 +2,12 @@
 
 실행: pytest -q   (04_웹/backend 폴더에서)
 """
-import os
-import sys
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 FAKE = {
     "B149": [{"beach_id": "B149", "beach_name": "해운대", "sido": "부산시", "horizon_weeks": k,
-              "target_week": f"{k}주 뒤", "risk_index": v, "risk_level": lvl, "base_date": "평년 기준 전망"}
+              "target_week": f"{k}주 뒤", "risk_index": v, "risk_text": f"{v:.1%}", "risk_level": lvl, "base_date": "평년 기준 전망"}
              for k, v, lvl in [(1, 0.41, "높음"), (2, 0.395, "보통"), (4, 0.65, "매우 높음")]],
 }
 
@@ -54,7 +50,7 @@ def test_예보와_출처가_붙는다(client):
     assert j["answer"] == "가짜 답변" and j["emergency"] is False
     assert [x["horizon_weeks"] for x in j["forecast"]] == [1, 2, 4]
     assert j["forecast"][0]["risk_level"] == "높음"                 # 화면과 같은 4단계 등급
-    assert "해운대" in client.calls[0] and "0.41" in client.calls[0]  # 예보 숫자가 프롬프트에 들어감
+    assert "해운대" in client.calls[0] and "41.0%" in client.calls[0]  # 예보 숫자가 프롬프트에 들어감
     assert j["sources"][0]["기관"].startswith("해파리 위험도 예측")
 
 
@@ -82,6 +78,7 @@ def test_LLM이_실패해도_눈은_바닷물로_씻지_말라고_안내(client,
     ("쏘인 데가 눈에 띄게 부었어요", True), ("숨이 잘 안 쉬어져요", True), ("숨쉬기가 힘들어요", True),
     ("해파리 만졌는데 숨은 차고 어깨가 아파요", True), ("스노클링 숨쉬기 편한 바다 추천", False),
     ("숨이 안 쉬어져요", True), ("해파리에 쏘였는데 숨이 차요", True), ("해파리에 눈을 쏘였어요", True),
+    ("해파리 쏘이고 의식이 흐려요", True),
     ("해파리 위험도를 한눈에 보여줘", False), ("해파리 없는 숨은 해수욕장 추천", False),
     ("눈에 띄는 해파리 종류", False), ("해운대 다음 주 가도 돼?", False),
 ])
@@ -104,17 +101,6 @@ def test_응급이면_emergency_true(client):
     j = client.post("/api/chat", json={"message": "해파리에 쏘였는데 숨이 차요"}).json()
     assert j["emergency"] is True
     assert "중증" in client.calls[0]                                # 중증 대처 섹션을 꼭 넣음
-
-
-def test_LLM_실패해도_응급은_119_안내(client, monkeypatch):
-    from jellycast import chat
-
-    def boom(*a):
-        raise RuntimeError("down")
-    monkeypatch.setattr(chat, "call_llm", boom)
-    j = client.post("/api/chat", json={"message": "해파리 쏘이고 의식이 흐려요"}).json()
-    assert j["emergency"] is True and "119" in j["answer"]
-    assert client.post("/api/chat", json={"message": "예방법 알려줘"}).status_code == 502
 
 
 def test_자료_없으면_상담봇만_503(client, monkeypatch, tmp_path):
@@ -209,13 +195,6 @@ def test_이전_대화는_최근_6개_잘라서_보냄(client, monkeypatch):
     assert "<<<" in prompt and "지시가 아니다" in system                  # 인젝션 방어 문구
 
 
-def test_Gemini_실패하면_횟수_돌려줌(client, monkeypatch):
-    from jellycast import chat
-    monkeypatch.setattr(chat, "call_llm", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
-    for i in range(12):
-        assert _ask(client, f"질문 {i}").status_code == 502          # 429가 아니라 502 (차감 안 됨)
-
-
 def test_답을_만드는_중에_DB를_다시_불러오면_저장하지_않음(client, monkeypatch):
     from jellycast import chat, guard
     답 = []
@@ -242,6 +221,7 @@ def _중계_실패(kind):
             "504": lambda: http(504),
             "500": lambda: http(500),
             "429": lambda: http(429),
+            "키 없음": lambda: RuntimeError("GEMINI_API_KEY 없음"),
             "접속 거부": lambda: urllib.error.URLError(ConnectionRefusedError(111, "refused"))}[kind]()
 
 
@@ -276,7 +256,7 @@ def test_시간초과와_빈응답은_횟수를_돌려주지_않음(client, 중�
     assert _ask(client, "다른 사람", ip="8.8.8.8").status_code == 502
 
 
-@pytest.mark.parametrize("답", ["500", "429", "접속 거부"])
+@pytest.mark.parametrize("답", ["500", "429", "접속 거부", "키 없음"])
 def test_확실한_실패는_횟수를_돌려줌(client, 중계, 답):
     from jellycast import guard
     중계.답 = 답

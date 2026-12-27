@@ -3,7 +3,7 @@
 방법 1 (자동 대조): PDF 표를 수집 때와 다른 방법(글자 위치로 열 찾기)으로 다시 읽어 DB 값과 한 칸씩 비교
 방법 2 (눈으로 확인): 보고서마다 PDF 표 페이지 사진과 DB 값을 나란히 놓은 검증.html 생성
 
-사용법 (web 폴더에서): python verify_reports.py
+사용법 (02_데이터수집 폴더에서): python verify_reports.py
 결과: 추가수집/검증결과.csv, 추가수집/검증.html (브라우저로 열림)
 """
 import base64
@@ -13,9 +13,8 @@ import webbrowser
 
 import pandas as pd
 import pdfplumber
-import pymysql
 
-from db import DB
+from db import 조회
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "추가수집")
@@ -40,8 +39,7 @@ def 위치로_읽기(pdf):
         값 = {}
         for w in words:
             name = PDF_권역.get(w["text"], w["text"])
-            if name not in ("인천", "경기", "충남", "전북", "전남", "전남(서해)", "전남(남해)",
-                            "경남", "부산", "울산", "경북", "강원", "제주") or w["top"] < 머리[0]["top"]:
+            if name not in 권역들 + ["전남"] or w["top"] < 머리[0]["top"]:
                 continue
             같은줄 = [v for v in words if abs(v["top"] - w["top"]) < 4 and v["x0"] > w["x1"]]
             row = [None, None, None]
@@ -60,12 +58,9 @@ def 위치로_읽기(pdf):
 
 
 def main():
-    conn = pymysql.connect(**DB)
-    db = pd.read_sql("""SELECT b.보고코드, b.시작일, b.종료일, b.응답인원, o.권역명, o.어종명, o.출현율
+    db = 조회("""SELECT b.보고코드, b.시작일, b.종료일, b.응답인원, o.권역명, o.어종명, o.출현율
                         FROM 주간보고 b JOIN 출현기록 o ON b.보고코드 = o.보고코드
-                        WHERE b.시작일 >= '2024-06-01'""", conn)
-    conn.close()
-    db["출현율"] = db["출현율"].astype(float)
+                        WHERE b.시작일 >= '2024-06-01'""")
     보고 = db.drop_duplicates("보고코드").sort_values("시작일")
     print(f"[DB] 2024-06 이후 주간보고 {len(보고)}건, 출현기록 {len(db)}행")
 

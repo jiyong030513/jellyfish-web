@@ -9,14 +9,14 @@ dist/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-*.tsbuildinfo
+*_dryrun.csv
 .vscode/
 .vercel/
 
 # 크고 다시 받을 수 있는 원본 (백업 SQL, 주간보고 PDF, 부이 원본)
 백업/
 02_데이터수집/추가수집/pdf/
-02_데이터수집/추가수집/buoy/원본/
+02_데이터수집/추가수집/buoy/
 
 # 실행 기록 (내 PC 경로가 들어 있음)
 02_데이터수집/추가수집/갱신로그/

@@ -1,12 +1,11 @@
 /* 메인 화면 배치 (1344px 컨테이너, 3열 336/528/432) + 개발용 시트·전환 버튼 스타일 */
 .demo-page { position: relative; min-height: 100vh; overflow: hidden; }
-.demo-container { position: relative; z-index: 1; width: 1344px; margin: 0 auto; padding-bottom: 40px; }
+.demo-container { position: relative; z-index: 1; width: 1344px; margin: 0 auto; }
 .demo-search-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 15px; }
 .demo-search-row__inputs { display: flex; align-items: flex-end; gap: 24px; }
 .demo-search-row > .jc-query-basis { margin-bottom: 14px; }
 .demo-grid { display: grid; grid-template-columns: 336px 528px 432px; grid-template-rows: 760px; gap: 24px; margin-top: 24px; align-items: stretch; }
 .demo-col { display: flex; flex-direction: column; gap: 24px; }
-.demo-col > .jc-obs { flex: 1; }
 .jc-mt-72 { margin-top: 72px; }
 
 .demo-map { position: absolute; inset: 0; background:
