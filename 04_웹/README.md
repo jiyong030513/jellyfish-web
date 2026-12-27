@@ -32,6 +32,8 @@ python run.py
   이전 후 테이블 11개·뷰 7개의 모든 값이 내 PC와 같음을 확인.
 - 비밀번호·키는 `02_데이터수집\.env`(GitHub에 올라가지 않음)와 Render 환경변수에만 있음.
 - 매주 갱신: `update_all.py`가 클라우드 DB에 직접 쓰고, 마지막에 Render의 `/api/reload`를 호출해 웹이 새 자료를 읽음.
+  공개된 주소라 한 번에 하나만, 마지막 시도(실패 포함)부터 10분에 한 번만 실제로 읽는다. 응답의 `갱신됨`이 false면 `재시도초` 뒤에 다시 요청
+  (`update_all.py`가 자동으로 함). 읽기에 실패하면 503을 돌려주고 기존 자료로 계속 서비스. 성공하면 상담봇이 저장해 둔 답도 비움.
 - Render 무료 서버는 15분간 접속이 없으면 잠든다 (깨우는 데 1분 정도).
   → UptimeRobot(무료)이 5분마다 `https://jellyfish-api-e3lz.onrender.com/api/health`에 접속해 잠들지 않게 함.
   Render 무료는 월 750시간이라 서버 1대를 24시간 켜 둬도 한도 안 (다른 무료 서버를 추가하면 시간을 나눠 씀).
@@ -100,10 +102,11 @@ python run.py
   Gemini 키(`GEMINI_API_KEY`)는 **Vercel 환경변수에만**. Render에는 `GEMINI_PROXY_URL`, `GEMINI_PROXY_SECRET`, `GEMINI_MODEL`만
 - 악용 방지(`backend/jellycast/guard.py`): 한 사람(IP)당 하루 10번, 서버 전체 하루 300번(넘으면 상담봇만 쉼, 지도·예보는 정상),
   같은 질문 1시간 캐시, 질문 500자·이전 대화 6개, 출력 1000토큰, 응급 질문은 제한 중에도 119 안내.
+  Gemini 호출이 확실히 실패하면(접속 거부·HTTP 오류) 횟수를 돌려주지만, 시간 초과(30초)·빈 응답은 이미 호출됐을 수 있어 1번으로 센다.
   숫자는 Render 환경변수 `CHAT_PER_IP_DAILY`, `CHAT_GLOBAL_DAILY`, `CHAT_CACHE_SECONDS`로 조정. IP는 `CF-Connecting-IP`(Render 앞단 Cloudflare)로 판별
 - `knowledge/` 6개 파일(답변원칙·응급처치·대처요령·예방수칙·출현정보·독성해파리) 포함. 없으면 `/api/chat`만 503
 - 대비수칙 검색은 글자 n-gram TF-IDF를 numpy로 직접 계산 (`rag.py`). 서버는 scikit-learn을 쓰지 않고, 테스트에서 결과가 같은지만 비교
-- 테스트: `cd backend && pip install -r requirements-dev.txt && pytest -q` (DB·키 없이 21개)
+- 테스트: `cd backend && pip install -r requirements-dev.txt && pytest -q` (DB·키 없이 돌아감)
 
 ## 배포·자동 갱신
 - 화면(Vercel): GitHub `main`에 올리면 자동 배포 (Root Directory `04_웹/frontend_ui`)

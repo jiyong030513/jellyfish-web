@@ -190,3 +190,88 @@ def test_Gemini_실패하면_횟수_돌려줌(client, monkeypatch):
     monkeypatch.setattr(chat, "call_llm", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
     for i in range(12):
         assert _ask(client, f"질문 {i}").status_code == 502          # 429가 아니라 502 (차감 안 됨)
+
+
+def test_답을_만드는_중에_DB를_다시_불러오면_저장하지_않음(client, monkeypatch):
+    from jellycast import chat, guard
+    답 = []
+
+    def llm(*a):
+        if not 답:
+            guard.cache_clear()                              # 답을 만드는 사이 다시 불러오기 성공
+        답.append(1)
+        return f"답 {len(답)}"
+    monkeypatch.setattr(chat, "call_llm", llm)
+    assert [_ask(client, "예방 수칙").json()["answer"] for _ in range(3)] == ["답 1", "답 2", "답 2"]
+
+
+# ---------------------------------------------------------------- 실패했을 때 횟수를 돌려주는 규칙 (중계 호출을 가짜로 바꿈)
+def _중계_실패(kind):
+    import io
+    import socket
+    import urllib.error
+
+    def http(code):
+        return urllib.error.HTTPError("http://x", code, "오류", {}, io.BytesIO(b"{}"))
+    return {"응답 시간 초과": lambda: TimeoutError("The read operation timed out"),
+            "접속 시간 초과": lambda: urllib.error.URLError(socket.timeout("timed out")),
+            "504": lambda: http(504),
+            "500": lambda: http(500),
+            "429": lambda: http(429),
+            "접속 거부": lambda: urllib.error.URLError(ConnectionRefusedError(111, "refused"))}[kind]()
+
+
+@pytest.fixture
+def 중계(client, monkeypatch):
+    """call_llm은 진짜를 쓰고 urlopen만 가짜로. 중계.답 = 예외 종류(str) 또는 응답 본문(bytes)"""
+    import io
+    import types
+    import urllib.request
+    from jellycast import chat
+    g = types.SimpleNamespace(답=None, timeout=[])
+
+    def urlopen(req, timeout=None):
+        g.timeout.append(timeout)
+        if isinstance(g.답, str):
+            raise _중계_실패(g.답)
+        return io.BytesIO(g.답)
+    monkeypatch.setenv("GEMINI_PROXY_URL", "http://127.0.0.1:9/fake")
+    monkeypatch.setattr(chat, "call_llm", chat.call_llm_via_proxy)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return g
+
+
+빈_답 = b'{"candidates": [{"content": {"parts": []}}]}'
+
+
+@pytest.mark.parametrize("답", ["응답 시간 초과", "접속 시간 초과", "504", 빈_답])
+def test_시간초과와_빈응답은_횟수를_돌려주지_않음(client, 중계, 답):
+    중계.답 = 답
+    assert [_ask(client, f"질문 {i}").status_code for i in range(12)] == [502] * 10 + [429] * 2
+    assert 중계.timeout == [30] * 10                           # 한 IP가 부른 횟수는 10번에서 멈춤
+    assert _ask(client, "다른 사람", ip="8.8.8.8").status_code == 502
+
+
+@pytest.mark.parametrize("답", ["500", "429", "접속 거부"])
+def test_확실한_실패는_횟수를_돌려줌(client, 중계, 답):
+    from jellycast import guard
+    중계.답 = 답
+    assert [_ask(client, f"질문 {i}").status_code for i in range(12)] == [502] * 12
+    assert guard._day["per_ip"]["9.9.9.9"] == 0 and guard._day["global"] == 0
+
+
+@pytest.mark.parametrize("답", ["응답 시간 초과", 빈_답, "접속 거부"])
+def test_실패해도_응급은_고정_119_안내(client, 중계, 답):
+    from jellycast import chat
+    중계.답 = 답
+    for i in range(12):                                       # 횟수를 다 쓴 뒤에도
+        j = _ask(client, f"해파리에 쏘였는데 숨이 차요 {i}").json()
+        assert j["emergency"] is True and j["answer"] == chat.FIXED_EMERGENCY_ANSWER
+
+
+def test_직접_호출의_시간초과도_구분():
+    import httpx
+    from jellycast import chat
+    assert chat.호출됐을_수_있음(httpx.ReadTimeout("x"))
+    assert not chat.호출됐을_수_있음(httpx.ConnectError("x"))
+    assert not chat.호출됐을_수_있음(RuntimeError("GEMINI_API_KEY 환경변수가 없습니다."))

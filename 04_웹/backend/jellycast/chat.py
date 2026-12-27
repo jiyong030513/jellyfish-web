@@ -11,6 +11,7 @@ import datetime as dt
 
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -28,6 +29,7 @@ router = APIRouter()
 KNOWLEDGE_DIR = os.environ.get("KNOWLEDGE_DIR", Path(__file__).resolve().parent / "knowledge")
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_OUTPUT_TOKENS = 1000   # 답변 5~8문장이면 충분 (한 번에 쓰는 양을 묶어 둠)
+PROXY_TIMEOUT = 30         # 중계 응답을 기다리는 시간(초)
 HISTORY_TURNS = 6          # 이전 대화는 최근 6개만 Gemini에 보냄
 HISTORY_TEXT_MAX = 1500    # 이전 대화 한 개의 최대 글자 수
 _kb: dict = {}
@@ -199,7 +201,7 @@ def call_llm_via_proxy(system: str, history: list[Turn], prompt: str) -> str:
         headers={"Content-Type": "application/json", "x-proxy-secret": os.environ.get("GEMINI_PROXY_SECRET", "")},
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=PROXY_TIMEOUT) as r:
             data = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"중계 {e.code}: {e.read().decode('utf-8', 'replace')[:500]}") from e
@@ -231,6 +233,25 @@ def call_llm(system: str, history: list[Turn], prompt: str) -> str:
     return (resp.text or "").strip()
 
 
+class 빈응답(RuntimeError):
+    """Gemini가 답은 했지만 내용이 비어 있음"""
+
+
+def 호출됐을_수_있음(e: BaseException | None) -> bool:
+    """실패했어도 Gemini가 이미 불렸을(비용이 들었을) 수 있는 경우: 빈 응답, 시간 초과.
+    시간 초과는 모양이 여러 가지다: TimeoutError(응답 대기), URLError(reason=TimeoutError)(접속·전송),
+    httpx.TimeoutException(직접 호출), 504(중계·Gemini 쪽에서 시간 초과). 원인 예외(raise ... from)까지 따라가며 본다."""
+    httpx = sys.modules.get("httpx")   # 직접 호출 때만 쓰임. 여기서 import하다 실패하면 119 안내까지 막히므로 불러온 것만 확인
+    시간초과 = (빈응답, TimeoutError) + ((httpx.TimeoutException,) if httpx else ())
+    while e is not None:
+        if (isinstance(e, 시간초과)
+                or isinstance(getattr(e, "reason", None), TimeoutError)
+                or getattr(e, "code", None) == 504):
+            return True
+        e = e.__cause__
+    return False
+
+
 @router.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest, request: Request) -> ChatResponse:
     emergency = is_emergency(req.message)
@@ -254,6 +275,7 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
         raise HTTPException(status_code=429, detail=blocked)
 
     # 1) Retrieval
+    세대 = guard.cache_generation()   # 답을 만드는 동안 DB를 다시 불러오면 이 답은 저장하지 않음
     rows = collect_forecast(req)
     must = [sec for words, sec in INTENT_SECTIONS if any(w in req.message for w in words)]
     if emergency:
@@ -265,11 +287,12 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
     try:
         answer = call_llm(system, trim_history(req.history), build_prompt(req, rows, chunks))
         if not answer:
-            raise RuntimeError("빈 응답")
+            raise 빈응답("빈 응답")
         llm_ok = True
     except Exception as e:
         log.error("LLM 호출 실패: %s", e)
-        guard.refund(ip)
+        if not 호출됐을_수_있음(e):   # 돌려주면 시간 초과를 일으키는 질문으로 Gemini를 끝없이 부를 수 있음
+            guard.refund(ip)
         llm_ok = False
         if emergency:  # 응급 상황이면 LLM이 죽어도 고정 안내는 나간다
             answer = FIXED_EMERGENCY_ANSWER
@@ -288,5 +311,5 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
 
     resp = ChatResponse(answer=answer, emergency=emergency, forecast=rows, sources=sources)
     if cache_key and llm_ok:
-        guard.cache_put(cache_key, resp.model_dump())
+        guard.cache_put(cache_key, resp.model_dump(), 세대)
     return resp

@@ -26,6 +26,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 _lock = threading.Lock()
 _day = {"date": None, "per_ip": {}, "global": 0}
 _cache: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
+_cache_세대 = 0   # DB를 다시 불러올 때마다 1씩 늘어남
 
 
 def client_ip(request) -> str:
@@ -63,7 +64,8 @@ def take(ip: str) -> str | None:
 
 
 def refund(ip: str) -> None:
-    """Gemini 호출이 실패하면 횟수를 돌려준다 (사용자 탓이 아니므로)."""
+    """Gemini 호출이 확실히 실패하면(접속 거부, HTTP 오류 등) 횟수를 돌려준다 (사용자 탓이 아니므로).
+    시간 초과·빈 응답은 Gemini가 이미 불렸을 수 있어 돌려주지 않는다 (chat.py의 호출됐을_수_있음)."""
     with _lock:
         if _day["per_ip"].get(ip, 0) > 0:
             _day["per_ip"][ip] -= 1
@@ -83,8 +85,24 @@ def cache_get(key: tuple) -> dict | None:
         return hit[1]
 
 
-def cache_put(key: tuple, value: dict) -> None:
+def cache_generation() -> int:
     with _lock:
+        return _cache_세대
+
+
+def cache_clear() -> None:
+    """DB를 다시 불러오면 저장해 둔 답만 비운다 (IP별·전체 횟수는 그대로)."""
+    global _cache_세대
+    with _lock:
+        _cache_세대 += 1
+        _cache.clear()
+
+
+def cache_put(key: tuple, value: dict, 세대: int | None = None) -> None:
+    """세대: 답을 만들기 전에 받아 둔 cache_generation(). 그 사이 DB를 다시 불러왔으면 옛 숫자이므로 저장하지 않는다."""
+    with _lock:
+        if 세대 is not None and 세대 != _cache_세대:
+            return
         _cache[key] = (time.time(), value)
         _cache.move_to_end(key)
         while len(_cache) > CACHE_MAX:
