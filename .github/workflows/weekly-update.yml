@@ -1,4 +1,4 @@
-# 매주 금요일 10시(한국 시간) 자동 갱신: 백업 확인 → 해파리 주간보고 → 기상청 부이 → 머신러닝 예측 → Render 웹 다시 불러오기
+# 매주 금요일 10시 23분(한국 시간) 자동 갱신: 백업 확인 → 해파리 주간보고 → 기상청 부이 → 머신러닝 예측 → Render 웹 다시 불러오기
 # 내 PC 작업 스케줄러 대신 GitHub 서버가 돌린다. Actions 탭의 "Run workflow" 버튼으로 바로 실행할 수도 있다.
 # 비밀값: 저장소 Settings → Secrets and variables → Actions 의 UPDATE_ENV (02_데이터수집/.env 형식, 여러 줄)
 #   MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PWD, MYSQL_DB, MYSQL_SSL_CA, NIFS_KEY, KMA_KEY, WEB_RELOAD_URL
@@ -7,7 +7,9 @@ name: 주간 자동 갱신
 
 on:
   schedule:
-    - cron: "0 1 * * 5"   # 금요일 01:00 UTC = 금요일 10:00 한국 시간 (GitHub 사정으로 몇십 분 늦을 수 있음)
+    # 금요일 01:23 UTC = 금요일 10:23 한국 시간. 정각은 GitHub가 가장 붐벼서 피함 (그래도 몇 시간 늦을 수 있음: 12/18은 15:18, 12/25는 16:27에 시작)
+    # 저장소에 60일 동안 활동이 없으면 GitHub가 이 예약을 자동으로 끈다 → Actions 탭에서 다시 켜기
+    - cron: "23 1 * * 5"
   workflow_dispatch:
 
 permissions:

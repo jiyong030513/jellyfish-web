@@ -141,12 +141,12 @@ def main():
 
     # ---------------------------------------------------------- 1. 해파리 주간보고
     제목("1. 해파리 주간보고 수집 (collect_reports.py)")
+    추가 = "확인 못 함"
     try:
         code = 실행([sys.executable, os.path.join(HERE, "collect_reports.py")], HERE)
-        보고_후 = 값("SELECT COUNT(*) FROM 주간보고")
         결과["해파리"] = "성공" if code == 0 else f"실패 (종료 코드 {code})"
-    except Exception as ex:
-        보고_후 = 값("SELECT COUNT(*) FROM 주간보고")
+        추가 = f"{값('SELECT COUNT(*) FROM 주간보고') - 보고_전}건"
+    except Exception as ex:                          # 여기서 DB를 다시 부르지 않는다 (DB가 끊긴 경우 전체가 멈춤)
         결과["해파리"] = f"실패 ({ex})"
     if 결과["해파리"] != "성공":
         print(f"  [실패] {결과['해파리']} → 부이 수집과 예측은 계속 진행합니다 (위 출력에서 이유 확인)")
@@ -187,7 +187,7 @@ def main():
         최신관측 = 값("SELECT MAX(시작일) FROM 관측자료")
     except Exception as ex:
         최신예측 = 최신보고 = 최신관측 = f"(조회 실패: {ex})"
-    print(f"  추가된 주간보고    : {보고_후 - 보고_전}건  (최신 보고 시작일 {최신보고})")
+    print(f"  추가된 주간보고    : {추가}  (최신 보고 시작일 {최신보고})")
     print(f"  갱신된 관측 주     : {부이['새로'] + 부이['갱신']}주  (새로 {부이['새로']}, 다시 계산 {부이['갱신']}, 최신 주 {최신관측})")
     print(f"  최신 예측 기준일   : {최신예측}")
     print("  단계별 결과:")
