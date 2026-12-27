@@ -10,7 +10,8 @@ export const isMock = () => !API_BASE;
 
 async function request(path, options) {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    // 본문이 있을 때만 Content-Type을 보낸다 → GET은 브라우저의 사전 확인(OPTIONS) 요청이 안 생김
+    ...(options?.body ? { headers: { 'Content-Type': 'application/json' } } : {}),
     ...options,
   });
   if (!res.ok) {
@@ -23,6 +24,30 @@ async function request(path, options) {
     throw err;
   }
   return res.json();
+}
+
+/* ───── 받은 자료 기억해 두기 (GET 전용, 새로고침하면 사라짐) ─────
+   주소(해수욕장·날짜·예측 기간)가 같으면 5분 동안 다시 부르지 않고, 진행 중인 요청은 함께 쓴다.
+   서버가 정상으로 답한 것만 남긴다 (실패·예시 데이터는 저장 안 함).
+   진행 중에 clearCache()로 비워지면 그 응답은 부른 쪽에만 전달되고 저장소로 돌아오지 않는다. */
+const CACHE_MS = 5 * 60 * 1000;
+const CACHE_MAX = 60;
+const cache = new Map(); // 주소 → { promise, doneAt }  (doneAt이 null이면 진행 중)
+
+export const clearCache = () => cache.clear();
+
+function cachedGet(path) {
+  const hit = cache.get(path);
+  if (hit && (hit.doneAt == null || Date.now() - hit.doneAt < CACHE_MS)) return hit.promise;
+  const entry = { promise: null, doneAt: null };
+  entry.promise = request(path).then(
+    (data) => { entry.doneAt = Date.now(); return data; },
+    (err) => { if (cache.get(path) === entry) cache.delete(path); throw err; },
+  );
+  cache.delete(path); // 만료된 것을 지우고 맨 뒤에 새로 넣음
+  cache.set(path, entry);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value); // 가장 오래된 것부터 버림
+  return entry.promise;
 }
 
 // 서버가 있으면 서버, 없거나 실패하면 예시 데이터
@@ -41,7 +66,7 @@ async function withFallback(call, mock) {
    GET /beaches?date=2026-11-11 */
 export async function fetchBeaches({ date }) {
   const raw = await withFallback(
-    () => request(`/beaches?date=${encodeURIComponent(date)}`),
+    () => cachedGet(`/beaches?date=${encodeURIComponent(date)}`),
     () => mockBeaches({ date }),
   );
   return {
@@ -58,7 +83,7 @@ export async function fetchBeaches({ date }) {
    GET /beaches/{id}?date=2026-11-11 */
 export async function fetchBeachDetail(id, { date }) {
   const raw = await withFallback(
-    () => request(`/beaches/${id}?date=${encodeURIComponent(date)}`),
+    () => cachedGet(`/beaches/${id}?date=${encodeURIComponent(date)}`),
     () => mockBeachDetail(id, { date }),
   );
   const { beach: b, forecast: f, observation: o, notice: n, season: s } = raw;
@@ -83,7 +108,7 @@ export async function fetchBeachDetail(id, { date }) {
    GET /top?date=2026-11-11&k=1 */
 export async function fetchTop({ date, weeks }) {
   return withFallback(
-    () => request(`/top?date=${encodeURIComponent(date)}&k=${weeks}`),
+    () => cachedGet(`/top?date=${encodeURIComponent(date)}&k=${weeks}`),
     () => ({ title: `${weeks}주 뒤 위험 지수 상위 10곳`, week: '', items: [] }),
   );
 }
