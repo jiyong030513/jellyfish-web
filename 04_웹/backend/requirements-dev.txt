@@ -1,0 +1,8 @@
+# 테스트까지 할 때 필요한 패키지 (운영 서버에는 설치하지 않음)
+#   설치: pip install -r requirements-dev.txt
+#   실행: pytest -q
+-r requirements.txt
+pytest
+httpx
+# tests/test_rag.py: 직접 만든 TF-IDF가 scikit-learn과 같은 결과인지 비교 (없으면 비교 테스트만 건너뜀)
+scikit-learn
