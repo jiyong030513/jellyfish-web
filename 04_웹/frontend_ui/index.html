@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>해수욕장 해파리 위험도</title>
+
+    <!-- 미리 연결: 백엔드 API(.env.production 의 VITE_API_BASE 주소가 바뀌면 여기도 수정), 글꼴 CSS, 글꼴 파일(crossorigin 연결은 따로 필요) -->
+    <link rel="preconnect" href="https://jellyfish-api-e3lz.onrender.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+
+    <!-- 글꼴: Pretendard(본문 전체), Inter(차트 눈금 전용)
+         media="print" 로 받아 첫 화면을 막지 않고, 다 받으면 전체에 적용 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.onload=null;this.media='all'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" media="print" onload="this.onload=null;this.media='all'" />
+    <noscript>
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
