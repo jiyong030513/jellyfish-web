@@ -24,7 +24,10 @@ def _날짜(s: str) -> dt.date:
     if not s:
         return 오늘()
     try:
-        return dt.date.fromisoformat(s)
+        d = dt.date.fromisoformat(s)
+        if not 1 < d.year < 9999:                    # 몇 주 앞뒤를 계산하다 날짜 범위를 넘으면 500 오류가 남
+            raise ValueError
+        return d
     except ValueError:
         raise HTTPException(400, "date는 YYYY-MM-DD 형식이어야 해요")
 
