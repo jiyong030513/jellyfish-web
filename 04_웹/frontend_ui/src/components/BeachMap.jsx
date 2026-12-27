@@ -36,10 +36,15 @@ export const BeachMap = forwardRef(function BeachMap({ beaches, selectedId, perc
       maxBounds: KOREA_BOUNDS.pad(0.5),
     });
     L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map);
-    map.fitBounds(KOREA_BOUNDS);
+    // 처음부터 선택한 해수욕장으로 연다 (전국을 먼저 받고 확대하면 그만큼 늦게 보임)
+    const b = beaches.find((x) => x.id === selectedId);
+    if (b?.lat != null && b.lng != null) { map.setView([b.lat, b.lng], 10); lastSelected.current = selectedId; }
+    else map.fitBounds(KOREA_BOUNDS);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
-    return () => { map.remove(); mapRef.current = null; };
+    const ro = new ResizeObserver(() => map.invalidateSize());   // 불러오는 동안 카드 높이가 바뀌어도 중심이 어긋나지 않게
+    ro.observe(boxRef.current);
+    return () => { ro.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -77,7 +82,7 @@ export const BeachMap = forwardRef(function BeachMap({ beaches, selectedId, perc
   useEffect(() => {
     const map = mapRef.current;
     const b = beaches.find((x) => x.id === selectedId);
-    if (!map || !b || lastSelected.current === selectedId) return;
+    if (!map || b?.lat == null || b.lng == null || lastSelected.current === selectedId) return;
     const first = lastSelected.current == null;
     lastSelected.current = selectedId;
     if (first) map.setView([b.lat, b.lng], 10);
