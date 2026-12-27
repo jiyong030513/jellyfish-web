@@ -1,0 +1,106 @@
+"""예측표 계산 테스트: DB 없이 작은 가짜 자료로 돈다.
+
+실행: pytest -q   (04_웹/backend 폴더에서)
+"""
+import datetime as dt
+import os
+import sys
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import main  # noqa: E402  (02_데이터수집 폴더를 import 경로에 넣어 줌)
+import 서비스로직 as L  # noqa: E402
+
+
+def _자료():
+    """해수욕장 4곳(권역 3개), 8월 3주 주간보고, 모델 예측 1건"""
+    곳 = [("B1", "가", "남해"), ("B2", "나", "남해"), ("B3", "다", "동해"), ("B4", "라", "서해")]
+    return {
+        "해수욕장": pd.DataFrame([{"해수욕장ID": i, "해수욕장명": n, "시도명": "부산시", "시군명": "부산시",
+                               "권역명": g} for i, n, g in 곳]),
+        "가중치": pd.DataFrame({"해수욕장ID": ["B1", "B2", "B3"], "가중치": [1.5, 0.5, 1.0]}),   # B4는 없음 → 1.0
+        "보고": pd.DataFrame(
+            [("남해", "2021-08-14", 80.0), ("남해", "2022-08-14", 60.0), ("남해", "2023-08-14", 70.0),
+             ("남해", "2024-08-14", 10.0),                       # 8월 3주 4건 중 3건 → 0.75
+             ("동해", "2023-08-14", 90.0), ("동해", "2023-08-01", 0.0)],   # 칸에 1건뿐 → 8월 전체 2건 중 1건
+            columns=["권역명", "시작일", "통합"]).assign(시작일=lambda d: pd.to_datetime(d["시작일"])),
+        "예측": pd.DataFrame({"해수욕장ID": ["B1"], "권역명": ["남해"], "기준일": pd.to_datetime(["2025-08-04"]),
+                            "예측기간": [1], "권역급증확률": [0.2], "가중치": [1.5],
+                            "예측위험지수": [0.3], "정렬지수": [0.3]}),
+    }
+
+
+@pytest.fixture
+def svc():
+    return L.위험도서비스(_자료())
+
+
+@pytest.fixture
+def 서버(svc, monkeypatch):
+    """가짜 자료를 넣은 main (서버 시작·DB 읽기 없음)"""
+    monkeypatch.setitem(main._state, "svc", svc)
+    monkeypatch.setitem(main._state, "예측", {})
+    return main
+
+
+def _행(표, 해수욕장ID, k):
+    return 표[(표["해수욕장ID"] == 해수욕장ID) & (표["예측기간"] == k)].iloc[0]
+
+
+# ---------------------------------------------------------------- 예측표 값
+def test_평년_기준_값(svc):
+    표 = svc.예측표(dt.date(2026, 8, 10))                       # 1주 뒤 = 8월 3주
+    assert len(표) == 4 * 3 and set(표["방식"]) == {"평년"}
+    a, b, c, d = (_행(표, i, 1) for i in ("B1", "B2", "B3", "B4"))
+    assert (a.권역급증확률, a.정렬지수, a.예측위험지수) == (0.75, 1.125, 1.0)   # 상한 1
+    assert (b.권역급증확률, b.예측위험지수) == (0.75, 0.375)                # 같은 권역은 확률이 같고 가중치만 다름
+    assert a.근거 == b.근거 and "4건 중 대량출현 3건" in a.근거
+    assert c.권역급증확률 == 0.5 and "8월 전체 보고 2건" in c.근거
+    assert pd.isna(d.예측위험지수) and d.근거 == "이 시기 보고가 없음" and d.가중치 == 1.0
+
+
+def test_예측기간마다_확률을_새로_계산(svc):
+    표 = svc.예측표(dt.date(2026, 8, 10))                       # 1주 뒤 8월 3주, 4주 뒤 9월 1주
+    assert _행(표, "B1", 1).권역급증확률 == 0.75
+    assert pd.isna(_행(표, "B1", 4).권역급증확률)                  # 9월 보고 없음 → 8월 값이 새지 않음
+
+
+def test_권역확률은_예측기간마다_권역당_한_번(svc, monkeypatch):
+    부름, 원래 = [], svc.권역확률
+    monkeypatch.setattr(svc, "권역확률", lambda *a: 부름.append(a) or 원래(*a))
+    svc.예측표(dt.date(2026, 8, 10))
+    assert len(부름) == 3 * 3 and len(set(부름)) == 3 * 3          # 권역 3개 × 1·2·4주
+
+
+def test_최근_보고가_있으면_모델_예측(svc):
+    표 = svc.예측표(dt.date(2025, 8, 10))
+    a = _행(표, "B1", 1)
+    assert a.방식 == "모델" and a.예측위험지수 == 0.3 and a.기준일 == pd.Timestamp("2025-08-04")
+    assert _행(표, "B2", 1).방식 == "평년"
+
+
+# ---------------------------------------------------------------- main.예측표 (날짜별 기억)
+def test_같은_날짜는_한_번만_계산(서버):
+    d = dt.date(2026, 8, 10)
+    assert 서버.예측표(d) is 서버.예측표(d)
+
+
+def test_60개가_넘으면_비우고도_값을_돌려줌(서버):
+    d0 = dt.date(2026, 5, 1)
+    for i in range(61):
+        서버._state["예측"][d0 + dt.timedelta(days=i)] = pd.DataFrame()
+    표 = 서버.예측표(dt.date(2026, 8, 10))
+    assert len(표) == 12 and list(서버._state["예측"]) == [dt.date(2026, 8, 10)]
+
+
+def test_저장_직후_다른_요청이_비워도_KeyError_없음(서버, monkeypatch):
+    class 바로비움(dict):
+        def __setitem__(self, k, v):
+            super().__setitem__(k, v)
+            self.clear()                                        # 다른 요청의 clear()가 끼어든 상황
+    monkeypatch.setitem(서버._state, "예측", 바로비움())
+    assert len(서버.예측표(dt.date(2026, 8, 10))) == 12
+    assert 서버._state["예측"] == {}

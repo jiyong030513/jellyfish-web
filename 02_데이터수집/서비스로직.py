@@ -184,8 +184,11 @@ class 위험도서비스:
         rows = []
         for k in 예측기간들:
             t = 대상주(날짜, k)
+            권역별 = {}                    # 같은 주에는 권역마다 확률이 하나라 권역당 한 번만 계산
             for r in self.해수욕장.itertuples():
-                p, 근거 = self.권역확률(r.권역명, t["월"], t["주차"])
+                if r.권역명 not in 권역별:
+                    권역별[r.권역명] = self.권역확률(r.권역명, t["월"], t["주차"])
+                p, 근거 = 권역별[r.권역명]
                 w = float(self.가중치표.get(r.해수욕장ID, 1.0))
                 rows.append(dict(해수욕장ID=r.해수욕장ID, 권역명=r.권역명, 예측기간=k, 대상=t["이름"], 라벨=t["라벨"],
                                  권역급증확률=p, 근거=근거, 가중치=w, 정렬지수=None if p is None else p * w,
