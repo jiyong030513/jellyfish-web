@@ -15,7 +15,7 @@ python run.py
 - 끌 때는 **Ctrl + C 한 번** → 둘 다 꺼집니다.
 - 처음 실행할 때는 `npm install`을 자동으로 합니다 (1~2분). Node.js(LTS)가 있어야 하고, DB는 `.env`가 가리키는 곳(현재 클라우드 TiDB)을 씁니다.
 - API 문서(자동 생성): http://127.0.0.1:8000/docs
-- 필요한 파이썬 패키지: `pip install -r backend\requirements.txt` (FastAPI, uvicorn, pandas, numpy, pymysql)
+- 필요한 파이썬 패키지: `pip install -r backend\requirements.txt` (FastAPI, uvicorn, pandas, numpy, pymysql, google-genai). 테스트까지 하려면 `requirements-dev.txt` (pytest, httpx, 비교용 scikit-learn 추가)
 
 ## 배포 (인터넷 공개)
 
@@ -102,7 +102,8 @@ python run.py
   같은 질문 1시간 캐시, 질문 500자·이전 대화 6개, 출력 1000토큰, 응급 질문은 제한 중에도 119 안내.
   숫자는 Render 환경변수 `CHAT_PER_IP_DAILY`, `CHAT_GLOBAL_DAILY`, `CHAT_CACHE_SECONDS`로 조정. IP는 `CF-Connecting-IP`(Render 앞단 Cloudflare)로 판별
 - `knowledge/` 6개 파일(답변원칙·응급처치·대처요령·예방수칙·출현정보·독성해파리) 포함. 없으면 `/api/chat`만 503
-- 테스트: `cd backend && pytest -q` (DB·키 없이 16개)
+- 대비수칙 검색은 글자 n-gram TF-IDF를 numpy로 직접 계산 (`rag.py`). 서버는 scikit-learn을 쓰지 않고, 테스트에서 결과가 같은지만 비교
+- 테스트: `cd backend && pip install -r requirements-dev.txt && pytest -q` (DB·키 없이 21개)
 
 ## 배포·자동 갱신
 - 화면(Vercel): GitHub `main`에 올리면 자동 배포 (Root Directory `04_웹/frontend_ui`)

@@ -1,5 +1,5 @@
-# React 버전 백엔드(FastAPI)에 필요한 패키지
-#   설치: pip install -r requirements.txt
+# React 버전 백엔드(FastAPI) 운영에 필요한 패키지 (Render가 이 파일로 설치)
+#   설치: pip install -r requirements.txt   (테스트까지 하려면 requirements-dev.txt)
 fastapi>=0.115
 uvicorn>=0.30
 pandas
@@ -7,9 +7,6 @@ numpy
 pymysql
 cryptography
 certifi
-# AI 상담봇 (jellycast/): Gemini 호출 + 대비수칙 검색(TF-IDF)
+# AI 상담봇 (jellycast/): GEMINI_PROXY_URL이 없을 때 Gemini를 바로 부르는 데 씀 (chat.py의 call_llm)
+# 운영은 Vercel 중계를 쓰지만, Render에 그 변수가 있는지 확인하기 전에는 빼지 않는다.
 google-genai>=1.0
-scikit-learn
-# 테스트: pytest -q
-pytest
-httpx
