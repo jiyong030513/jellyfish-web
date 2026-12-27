@@ -8,15 +8,15 @@ import { clearCache, fetchBeaches, fetchBeachDetail, fetchTop } from '../api/cli
 import { today } from '../api/week.js';
 import { findBeaches, isSameName } from '../search.js';
 
-export function useJellyCast({ initialDate = today(), initialBeachId = null } = {}) {
-  const [date, setDate] = useState(initialDate);
+export function useJellyCast({ initialBeachId = null } = {}) {
+  const [date, setDate] = useState(today());
   const [basis, setBasis] = useState('average'); // 'average' 평년 출현율 | 'forecast' 예측 위험 지수
   const [weeks, setWeeks] = useState(1);          // 1 | 2 | 4
   const [selectedId, setSelectedId] = useState(initialBeachId);
   const [query, setQuery] = useState('');
   const [guide, setGuide] = useState('지도에서 해수욕장을 선택해 정보를 확인하세요.');
 
-  const [list, setList] = useState(null);       // { weekLabel, beaches }
+  const [list, setList] = useState(null);       // { beaches }
   const [detailResult, setDetailResult] = useState(null); // { key, data } 또는 { key, error }
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState(null);
@@ -81,7 +81,7 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
 
   // 검색: 가장 잘 맞는 곳을 선택. 이미 고른 곳과 이름이 같으면 그대로 둔다 (송정은 부산에도 강릉에도 있음)
   const search = useCallback((q) => {
-    if (!q?.trim() || !list) return null;
+    if (!q?.trim() || !list) return;
     const cur = list.beaches.find((b) => b.id === selectedId);
     const hit = isSameName(cur, q) ? cur : findBeaches(list.beaches, q)[0];
     if (hit) {
@@ -90,12 +90,11 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
     } else {
       setGuide(`'${q}' 검색 결과가 없어요. 해수욕장명이나 지역명을 다시 확인해 주세요.`);
     }
-    return hit ?? null;
   }, [list, selectedId]);
 
   // 지도 마커 색에 쓸 값: 기준에 따라 평년 출현율 또는 n주 뒤 예측
   const percentOf = useCallback(
-    (b) => (basis === 'average' ? b.averagePercent : b.forecastPercent?.[weeks] ?? b.forecastPercent?.[String(weeks)]),
+    (b) => (basis === 'average' ? b.averagePercent : b.forecastPercent[weeks]),
     [basis, weeks],
   );
 
@@ -106,9 +105,9 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
     // 조회 조건
     date, setDate, basis, setBasis, weeks, setWeeks, query, setQuery,
     // 데이터
-    beaches, selected, selectedId, detail, top, weekLabel: list?.weekLabel, percentOf,
+    beaches, selected, selectedId, detail, top, percentOf,
     // 상태
-    listLoading, detailLoading, loading: listLoading || detailLoading, error, guide,
+    listLoading, loading: listLoading || detailLoading, error, guide,
     // 동작
     select, search, refresh,
   };

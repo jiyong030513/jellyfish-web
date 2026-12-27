@@ -4,14 +4,13 @@
    ========================================================================== */
 
 /* ---------- 유틸 ---------- */
-.jc-c-primary   { color: var(--color-foreground-primary); }
 .jc-c-secondary { color: var(--color-foreground-secondary); }
 .jc-c-muted     { color: var(--color-text-muted); }
 .jc-c-hint      { color: var(--color-text-hint); }
 .jc-c-inverse   { color: var(--color-foreground-inverse); }
 .jc-c-tooltip   { color: var(--color-map-tooltip-text); }
 .jc-mt-4  { margin-top: 4px; }   .jc-mt-8  { margin-top: 8px; }   .jc-mt-12 { margin-top: 12px; }
-.jc-mt-16 { margin-top: 16px; }  .jc-mt-24 { margin-top: 24px; }  .jc-mt-28 { margin-top: 28px; }
+.jc-mt-16 { margin-top: 16px; }  .jc-mt-24 { margin-top: 24px; }
 .jc-mt-32 { margin-top: 32px; }  .jc-mt-40 { margin-top: 40px; }
 .jc-stack-4 { display: flex; flex-direction: column; gap: 4px; }
 .jc-stack-8 { display: flex; flex-direction: column; gap: 8px; }
@@ -129,9 +128,7 @@ button { font-family: var(--font-sans); }
 /* ---------- 범례 ---------- */
 .jc-legend { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; row-gap: 8px; color: var(--color-foreground-primary); }
 .jc-legend--chart { column-gap: 20px; }
-.jc-legend__title { margin-right: 4px; }
 .jc-legend__item { display: inline-flex; align-items: center; gap: 8px; }
-.jc-legend__item > .text-label + .text-body-small { margin-left: 0; }
 .jc-legend--grid { display: grid; grid-template-columns: 248px 1fr; row-gap: 12px; column-gap: 0; }
 .jc-legend--grid .jc-legend__item:last-child { grid-column: 1 / -1; }
 .jc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -148,7 +145,6 @@ button { font-family: var(--font-sans); }
   box-sizing: border-box; width: 100%; padding: 16px; border-radius: 12px;
   background: var(--color-background-raised); color: var(--color-foreground-secondary);
 }
-.jc-guide--tall { min-height: 72px; display: flex; align-items: center; }
 
 /* ---------- 정보/기간별예측 ---------- */
 .jc-period { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -196,8 +192,7 @@ button { font-family: var(--font-sans); }
 }
 .jc-header > :last-child { justify-self: end; }
 .jc-nav { display: inline-flex; align-items: center; height: 48px; padding: 0 2px; border-radius: 24px; }
-.jc-intro { padding-top: 23px; display: flex; flex-direction: column; color: var(--color-foreground-primary); }
-.jc-intro .text-display { margin-top: 14px; }
+.jc-intro { padding-top: 40px; display: flex; flex-direction: column; color: var(--color-foreground-primary); }
 .jc-intro .text-body-large { margin-top: 8px; }
 
 .jc-field { display: flex; flex-direction: column; gap: 4px; }
@@ -210,8 +205,6 @@ button { font-family: var(--font-sans); }
 }
 .jc-card__head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .jc-card__head--start { align-items: flex-start; }
-.jc-card__foot { margin-top: auto; padding-top: 24px; }
-.jc-card__foot--line { padding-top: 16px; border-top: 1px solid var(--color-border-default); margin-top: auto; }
 
 /* 카드/해수욕장요약 336×760 */
 .jc-summary { min-height: 760px; }
@@ -243,7 +236,7 @@ button { font-family: var(--font-sans); }
 .jc-forecast.is-loading .jc-forecast__foot { margin-top: 40px; }
 
 /* 카드/관측산출정보 432×328 (로딩 364) — 오른쪽 열 남는 높이를 채움 */
-.jc-obs { flex: 1; padding-bottom: 16px; }
+.jc-obs { flex: 1; min-height: 328px; padding-bottom: 16px; }
 .jc-obs__group { margin-top: 16px; }
 .jc-obs__rows { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .jc-obs__rows--wide { gap: 12px; }
@@ -273,34 +266,27 @@ button { font-family: var(--font-sans); }
 
 /* 영역/서비스푸터 */
 .jc-footer { display: flex; align-items: center; justify-content: space-between; padding: 64px 0; border-top: 1px solid var(--color-border-default); }
-.jc-footer__links { display: flex; gap: 32px; }
 
 /* 해파리 AI 가이드 버튼 */
-.jc-chatbot { position: fixed; right: 40px; bottom: 32px; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-.jc-chatbot__bubble { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border-radius: 16px; background: var(--color-map-control-background); box-shadow: var(--shadow-map-tooltip); }
+.jc-chatbot { position: fixed; right: 16px; bottom: 32px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.jc-chatbot__bubble { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; transition: opacity .2s, transform .2s; background: var(--color-map-control-background); box-shadow: var(--shadow-map-tooltip); }
 .jc-chatbot__bubble::after { content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
 .jc-chatbot__avatar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.jc-chatbot__avatar img { width: 88px; height: 88px; object-fit: contain; }
-.jc-chatbot__fallback { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #f3e9ff 0%, #b9d4ff 45%, #8fd9e6 75%, rgba(143, 217, 230, 0) 76%); color: #5a4f8f; }
+.jc-chatbot__avatar img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .35)); }
 .jc-chatbot__label { padding: 2px 12px; border-radius: 12px; background: var(--color-background-card); box-shadow: inset 0 0 0 1px var(--color-border-default); color: var(--color-foreground-primary); }
+.jc-chatbot.is-scrolled .jc-chatbot__bubble { opacity: 0; transform: translateX(8px); pointer-events: none; }
+.jc-chatbot.is-scrolled:hover .jc-chatbot__bubble, .jc-chatbot.is-scrolled:focus-visible .jc-chatbot__bubble { opacity: 1; transform: none; }
 
-/* 배경 유리 곡면 (1440 프레임 기준 위치) */
-.jc-glass-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-.jc-glass-layer__top { position: absolute; top: -131px; right: -55px; }
-.jc-glass-layer__bottom { position: absolute; bottom: -135px; left: -110px; }
 .jc-summary[aria-busy] .jc-guide { min-height: 60px; display: flex; align-items: center; }
 .jc-period--loading .jc-period__col { border-left-color: transparent; }
 .jc-summary[aria-busy] .jc-summary__controls .jc-mt-8 { margin-top: 0; }
-.jc-obs { min-height: 328px; }
 .jc-obs.is-loading { min-height: 364px; }
 
 /* ==========================================================================
    Leaflet 지도 (BeachMap)
    ========================================================================== */
-.jc-leaflet { position: absolute; inset: 0; z-index: 0; background: var(--color-map-background); font-family: var(--font-sans); }
-.jc-leaflet .leaflet-container, .jc-leaflet.leaflet-container { background: var(--color-map-background); font-family: var(--font-sans); }
-.jc-map__zoom, .jc-map__attribution { z-index: 500; }
+.jc-leaflet { position: absolute; inset: 0; z-index: 0; }
+.jc-leaflet.leaflet-container { background: var(--color-map-background); font-family: var(--font-sans); }
 .jc-leaflet-selected { position: relative; }
 .jc-leaflet-selected .jc-marker { position: absolute; left: -16px; top: -16px; }
 .jc-leaflet-selected .jc-map-label { position: absolute; left: 0; bottom: 28px; transform: translateX(-50%); }
@@ -348,5 +334,4 @@ button { font-family: var(--font-sans); }
 .jc-chat__input::placeholder { color: var(--color-text-placeholder); }
 .jc-chat__input:focus { box-shadow: inset 0 0 0 1px var(--color-foreground-secondary); }
 .jc-chat__send { height: 48px; padding: 0 16px; }
-.jc-chat__send:disabled { opacity: .35; cursor: default; }
 .jc-chat__note { margin: 0; padding: 4px 16px 12px; }

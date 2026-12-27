@@ -21,7 +21,6 @@ PRIORITY_WEIGHT = {"1": 1.0, "2": 0.9, "3": 0.8, "4": 0.7}
 
 @dataclass
 class Chunk:
-    file: str
     title: str          # 문서 제목 (front matter의 '문서')
     heading: str        # 섹션 제목 (## ...)
     text: str           # 섹션 본문
@@ -120,7 +119,7 @@ class KnowledgeBase:
                 self.rules = body.strip()
                 continue
             for heading, text in _split_sections(body):
-                self.chunks.append(Chunk(path.name, meta.get("문서", path.stem), heading, text, meta))
+                self.chunks.append(Chunk(meta.get("문서", path.stem), heading, text, meta))
         if not self.chunks:
             raise RuntimeError(f"{folder} 에서 검색할 섹션을 찾지 못했습니다.")
 

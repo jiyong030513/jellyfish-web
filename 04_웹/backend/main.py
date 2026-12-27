@@ -29,9 +29,8 @@ from jellycast import guard  # noqa: E402  (guard는 다른 모듈을 import하�
 
 log = logging.getLogger(__name__)
 
-FRONT = os.environ.get("FRONT_PORT", "5173")
 # 허용할 화면 주소: 개발 서버 + 배포한 화면 주소(환경변수 ALLOWED_ORIGINS, 쉼표로 여러 개)
-ORIGINS = [f"http://localhost:{FRONT}", f"http://127.0.0.1:{FRONT}"] + \
+ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"] + \
           [o.strip().rstrip("/") for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app = FastAPI(title="해파리 위험도 조회 API")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -54,8 +53,6 @@ def _startup():
 
 
 def svc():
-    if _state["svc"] is None:          # 서버 시작 전 테스트 등
-        _load()
     return _state["svc"]
 
 
@@ -89,18 +86,6 @@ def js(o):
     if isinstance(o, float) and math.isnan(o):
         return None
     return o
-
-
-def 날짜_읽기(s):
-    if not s:
-        return 오늘()
-    try:
-        d = dt.date.fromisoformat(s)
-        if not 1 < d.year < 9999:                    # 몇 주 앞뒤를 계산하다 날짜 범위를 넘으면 500 오류가 남
-            raise ValueError
-        return d
-    except ValueError:
-        raise HTTPException(400, "date는 YYYY-MM-DD 형식이어야 해요")
 
 
 def 기간_확인(k):
@@ -199,6 +184,7 @@ app.include_router(chat_router, prefix="/api")
 
 # ---------------------------------------------------------------- 피그마 시안 화면(frontend_ui)용: /api/ui/beaches, /api/ui/chat
 import ui_api  # noqa: E402
+from ui_api import _날짜 as 날짜_읽기  # noqa: E402
 
 ui_api.연결(svc, 예측표)
 app.include_router(ui_api.router, prefix="/api/ui")

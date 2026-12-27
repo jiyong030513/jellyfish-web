@@ -72,7 +72,6 @@ export async function fetchBeaches({ date }) {
     () => mockBeaches({ date }),
   );
   return {
-    weekLabel: raw.week_label,
     beaches: raw.beaches.map((b) => ({
       id: b.id, name: b.name, region: b.region, lat: b.lat, lng: b.lng,
       averagePercent: b.average_percent,

@@ -3,32 +3,32 @@
 import { useMemo, useRef, useState } from 'react';
 import { findBeaches } from '../search.js';
 import { SearchIcon, CalendarIcon, RefreshIcon, ExpandIcon, JellyfishIcon } from './icons.jsx';
+import { toDots } from '../api/week.js';
 import { riskLevel } from '../styles/tokens.js';
 
-const cx = (...c) => c.filter(Boolean).join(' ');
+export const cx = (...c) => c.filter(Boolean).join(' ');
 
 /* ───────────── 브랜드/로고 · 헤더표시 · 푸터표시 ───────────── */
-export function BrandLogo({ variant = 'tile', src, size }) {
-  const icon = src ? <img src={src} alt="" width={size ?? 22} height={size ?? 22} /> : <JellyfishIcon size={size ?? 22} />;
-  return <span className={cx('jc-logo', `jc-logo--${variant}`)}>{icon}</span>;
+export function BrandLogo({ variant = 'tile', size = 22 }) {
+  return <span className={cx('jc-logo', `jc-logo--${variant}`)}><JellyfishIcon size={size} /></span>;
 }
 
-export function HeaderBrand({ name = 'JellyCast', logoSrc }) {
+export function HeaderBrand() {
   return (
     <span className="jc-brand">
-      <BrandLogo variant="tile" src={logoSrc} />
-      <span className="text-brand">{name}</span>
+      <BrandLogo variant="tile" />
+      <span className="text-brand">JellyCast</span>
     </span>
   );
 }
 
-export function FooterBrand({ name = '해수욕장 해파리 위험도', description = '해파리 출현 정보와 예측 지수를 한눈에', logoSrc }) {
+export function FooterBrand() {
   return (
     <span className="jc-brand jc-brand--footer">
-      <BrandLogo variant="plain" src={logoSrc} size={24} />
+      <BrandLogo variant="plain" size={24} />
       <span className="jc-brand__text">
-        <span className="text-brand">{name}</span>
-        <span className="text-body-small jc-c-muted">{description}</span>
+        <span className="text-brand">해수욕장 해파리 위험도</span>
+        <span className="text-body-small jc-c-muted">해파리 출현 정보와 예측 지수를 한눈에</span>
       </span>
     </span>
   );
@@ -67,8 +67,7 @@ export const FooterLink = ({ href = '#', children, ...rest }) => (
 );
 
 /* ───────────── 입력/날짜선택 ───────────── */
-const toDots = (iso) => (iso ? iso.replaceAll('-', '.') : '');
-export function DateInput({ value, onChange, label = '조회 날짜', ...rest }) {
+export function DateInput({ value, onChange, label = '조회 날짜' }) {
   const ref = useRef(null);
   return (
     <label className="jc-date">
@@ -81,7 +80,6 @@ export function DateInput({ value, onChange, label = '조회 날짜', ...rest })
         value={value ?? ''}
         onChange={(e) => onChange?.(e.target.value)}
         onClick={() => ref.current?.showPicker?.()}
-        {...rest}
       />
     </label>
   );
@@ -99,7 +97,7 @@ export function DateField({ label = '조회 날짜', value, onChange }) {
 
 /* ───────────── 입력/해수욕장검색 ───────────── */
 /* 자동완성: 입력하면 이름(정확히 같은 곳 → 앞글자 일치 우선) → 지역 순으로 최대 8곳 목록, ↑↓·Enter·Esc 지원 */
-export function BeachSearch({ value, onChange, onSubmit, onPick, items = [], placeholder = '해수욕장명 또는 지역명을 검색하세요' }) {
+export function BeachSearch({ value, onChange, onSubmit, onPick, items = [] }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const matches = useMemo(() => findBeaches(items, value).slice(0, 8), [items, value]);
@@ -120,7 +118,7 @@ export function BeachSearch({ value, onChange, onSubmit, onPick, items = [], pla
       <input
         className="jc-search__input text-input"
         value={value ?? ''}
-        placeholder={placeholder}
+        placeholder="해수욕장명 또는 지역명을 검색하세요"
         onChange={(e) => { onChange?.(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -150,13 +148,14 @@ export function BeachSearch({ value, onChange, onSubmit, onPick, items = [], pla
 }
 
 /* ───────────── 선택/지도표시기준 ───────────── */
-export function MapBasisToggle({ value = 'average', onChange, disabled = false, options = [
+const MAP_BASES = [
   { value: 'average', label: '평년 출현율' },
   { value: 'forecast', label: '예측 위험 지수' },
-] }) {
+];
+export function MapBasisToggle({ value = 'average', onChange, disabled = false }) {
   return (
     <div className={cx('jc-toggle', disabled && 'is-disabled')} role="radiogroup" aria-label="지도색 기준">
-      {options.map((o) => (
+      {MAP_BASES.map((o) => (
         <button
           key={o.value}
           type="button"
@@ -174,10 +173,10 @@ export function MapBasisToggle({ value = 'average', onChange, disabled = false, 
 }
 
 /* ───────────── 선택/예측기간 ───────────── */
-export function PeriodTabs({ value = 1, onChange, disabled = false, options = [1, 2, 4] }) {
+export function PeriodTabs({ value = 1, onChange, disabled = false }) {
   return (
     <div className={cx('jc-tabs', disabled && 'is-disabled')} role="radiogroup" aria-label="예측 기간">
-      {options.map((w) => (
+      {[1, 2, 4].map((w) => (
         <button
           key={w}
           type="button"
@@ -203,10 +202,9 @@ export const RISK_LEVELS = [
   { key: 'noData', label: '자료 없음 / 시즌 아님', range: '유효한 자료가 없거나 시즌 아님', color: 'var(--color-risk-no-data)' },
 ];
 // columns={2} 이면 지도 카드 아래처럼 2열 격자로 배치
-export function RiskLegend({ title, columns }) {
+export function RiskLegend({ columns }) {
   return (
     <div className={cx('jc-legend', columns === 2 && 'jc-legend--grid')}>
-      {title && <span className="text-label jc-c-secondary jc-legend__title">{title}</span>}
       {RISK_LEVELS.map((l) => (
         <span key={l.key} className="jc-legend__item">
           <i className="jc-dot" style={{ background: l.color }} />
@@ -225,10 +223,10 @@ export const CHART_SERIES = [
   { key: 'moon', label: '보름달', color: 'var(--color-chart-moon)' },
   { key: 'other', label: '기타', color: 'var(--color-chart-other)' },
 ];
-export function ChartLegend({ series = CHART_SERIES }) {
+export function ChartLegend() {
   return (
     <div className="jc-legend jc-legend--chart">
-      {series.map((s) => (
+      {CHART_SERIES.map((s) => (
         <span key={s.key} className="jc-legend__item">
           <i className="jc-dot" style={{ background: s.color }} />
           <span className="text-body-small jc-c-secondary">{s.label}</span>
@@ -259,29 +257,27 @@ export function InfoRow({ label, value, loadingWidth }) {
 }
 
 /* ───────────── 정보/조회기준 ───────────── */
-export function QueryBasis({ label = '조회 기준', value }) {
+export function QueryBasis({ value }) {
   return (
     <span className="jc-query-basis">
-      <span className="text-label-medium jc-c-muted">{label}</span>
+      <span className="text-label-medium jc-c-muted">조회 기준</span>
       <span className="text-button">{value}</span>
     </span>
   );
 }
 
 /* ───────────── 안내/지도선택 ───────────── */
-export function MapGuide({ children = '지도에서 해수욕장을 선택해 정보를 확인하세요.', tall = false }) {
-  return <div className={cx('jc-guide text-body-small', tall && 'jc-guide--tall')}>{children}</div>;
+export function MapGuide({ children = '지도에서 해수욕장을 선택해 정보를 확인하세요.' }) {
+  return <div className="jc-guide text-body-small">{children}</div>;
 }
 
 /* ───────────── 배지/위험등급 · 배지/데이터상태 ───────────── */
-const BADGE_LABEL = { veryHigh: '매우 높음', high: '높음', medium: '보통', low: '낮음', noData: '자료 없음' };
-// level 을 직접 주거나, percent(0~100)를 주면 riskLevel() 로 계산
-export function RiskBadge({ level, percent }) {
-  const key = level ?? riskLevel(percent).key;
-  return <span className={cx('jc-badge text-badge', `jc-badge--${key}`)}>{BADGE_LABEL[key]}</span>;
+export function RiskBadge({ percent }) {
+  const { key, label } = riskLevel(percent);
+  return <span className={cx('jc-badge text-badge', `jc-badge--${key}`)}>{label}</span>;
 }
-export function DataStatusBadge({ children = '예시 데이터' }) {
-  return <span className="jc-badge-example text-example-badge">{children}</span>;
+export function DataStatusBadge() {
+  return <span className="jc-badge-example text-example-badge">예시 데이터</span>;
 }
 
 /* ───────────── 정보/기간별예측 ───────────── */
@@ -327,11 +323,11 @@ export function ZoomControls({ onZoomIn, onZoomOut, disabled = false }) {
 
 /* ───────────── 로딩/기본요소 ───────────── */
 // tone: 'base'(#303036) | 'highlight'(#404048)
-export function Skeleton({ width, height = 12, radius, tone = 'base', className, style }) {
+export function Skeleton({ width, height = 12, radius, tone = 'base', className }) {
   return (
     <span
       className={cx('jc-skeleton', tone === 'highlight' && 'jc-skeleton--highlight', className)}
-      style={{ width, height, borderRadius: radius ?? Math.min(height / 2, 8), ...style }}
+      style={{ width, height, borderRadius: radius ?? Math.min(height / 2, 8) }}
       aria-hidden
     />
   );

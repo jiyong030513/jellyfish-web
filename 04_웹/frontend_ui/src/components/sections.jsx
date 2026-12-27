@@ -1,23 +1,21 @@
 /* 최종 화면(메인 · 수정 카드 로딩 상태) 기준 영역·카드
    모든 카드는 loading prop 하나로 로딩 화면으로 바뀐다. */
 import {
-  HeaderBrand, FooterBrand, NavItem, FooterLink, GuideButton, NationwideButton, Button,
+  HeaderBrand, FooterBrand, NavItem, GuideButton, NationwideButton, Button,
   MapBasisToggle, PeriodTabs, RiskLegend, ChartLegend, CHART_SERIES,
   SpeciesRateRow, InfoRow, MapGuide, RiskBadge, DataStatusBadge, PeriodForecast,
-  ZoomControls, Skeleton, LoadingIndicator, formatPct, BrandLogo,
+  ZoomControls, Skeleton, LoadingIndicator, formatPct, cx,
 } from './basics.jsx';
 import { RefreshIcon } from './icons.jsx';
 import { useEffect, useRef, useState } from 'react';
 
-const cx = (...c) => c.filter(Boolean).join(' ');
-
 /* ───────────── 영역/서비스헤더 ───────────── */
-export function ServiceHeader({ menus = ['데이터 출처', '모델 안내', '관측소 정보'], onMenu, onGuide }) {
+export function ServiceHeader({ onMenu, onGuide }) {
   return (
     <header className="jc-header">
       <HeaderBrand />
       <nav className="jc-nav surface-navigation" aria-label="주요 메뉴">
-        {menus.map((m) => (
+        {['데이터 출처', '모델 안내', '관측소 정보'].map((m) => (
           <NavItem key={m} onClick={(e) => { e.preventDefault(); onMenu?.(m); }}>{m}</NavItem>
         ))}
       </nav>
@@ -27,16 +25,11 @@ export function ServiceHeader({ menus = ['데이터 출처', '모델 안내', '�
 }
 
 /* ───────────── 영역/서비스소개 ───────────── */
-export function ServiceIntro({
-  eyebrow = 'JELLYFISH RISK MONITOR',
-  title = '해수욕장 해파리 위험도',
-  description = '해수욕장별 출현 정보와 예측 위험 지수를 확인하세요.',
-}) {
+export function ServiceIntro() {
   return (
-    <section className={cx('jc-intro', !eyebrow && 'jc-intro--plain')}>
-      {eyebrow && <p className="text-eyebrow jc-c-secondary">{eyebrow}</p>}
-      <h1 className="text-display">{title}</h1>
-      <p className="text-body-large jc-c-secondary">{description}</p>
+    <section className="jc-intro">
+      <h1 className="text-display">해수욕장 해파리 위험도</h1>
+      <p className="text-body-large jc-c-secondary">해수욕장별 출현 정보와 예측 위험 지수를 확인하세요.</p>
     </section>
   );
 }
@@ -292,14 +285,14 @@ function ChartSkeleton() {
 }
 
 /* 의존성 없는 SVG 꺾은선 그래프 (시안 치수: 1296×220) */
-export function LineChart({ data, selectedIndex, width = 1296, height = 220, series = CHART_SERIES }) {
+export function LineChart({ data, selectedIndex }) {
   const L = 48, R = 1280, T = 8, B = 180;
   const n = Math.max(data.length, 2);
   const x = (i) => L + ((R - L) * i) / (n - 1);
   const y = (v) => B - ((B - T) * Math.max(0, Math.min(100, v ?? 0))) / 100;
   const ticks = data.map((d, i) => ({ i, label: d.label })).filter((t) => t.label?.endsWith(' 1주') || t.i === data.length - 1);
   return (
-    <svg className="jc-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="주차별 평년 출현율 그래프">
+    <svg className="jc-chart" viewBox="0 0 1296 220" role="img" aria-label="주차별 평년 출현율 그래프">
       {[0, 25, 50, 75, 100].map((v) => (
         <g key={v}>
           <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--color-chart-grid)" strokeWidth="1" />
@@ -315,7 +308,7 @@ export function LineChart({ data, selectedIndex, width = 1296, height = 220, ser
           <text x={x(selectedIndex) + 8} y={T + 8} className="jc-chart__axis jc-chart__axis--selected">선택한 주</text>
         </g>
       )}
-      {[...series].reverse().map((s) => {
+      {[...CHART_SERIES].reverse().map((s) => {
         const pts = data.map((d, i) => [x(i), y(d[s.key])]);
         const isTotal = s.key === 'total';
         return (
@@ -374,11 +367,11 @@ export function TopRiskCard({ top, selectedId, onSelect }) {
 }
 
 /* ───────────── 영역/서비스푸터 ───────────── */
-export function ServiceFooter({ contact = 'hyoseop2526@gmail.com' }) {
+export function ServiceFooter() {
   return (
     <footer className="jc-footer">
       <FooterBrand />
-      <span className="text-body jc-c-secondary">{contact}</span>
+      <span className="text-body jc-c-secondary">hyoseop2526@gmail.com</span>
     </footer>
   );
 }
@@ -400,19 +393,9 @@ export function ChatbotLauncher({ onOpen, imageSrc }) {
         <span className="text-body jc-c-tooltip">궁금한 점을 물어보세요</span>
       </span>
       <span className="jc-chatbot__avatar">
-        {imageSrc ? <img src={imageSrc} alt="" /> : <span className="jc-chatbot__fallback"><BrandLogo variant="plain" size={44} /></span>}
+        <img src={imageSrc} alt="" />
         <span className="jc-chatbot__label text-label">AI 챗봇</span>
       </span>
     </button>
-  );
-}
-
-/* 페이지 배경 유리 곡면 2개 */
-export function GlassBackdrop() {
-  return (
-    <div className="jc-glass-layer" aria-hidden>
-      <div className="glass-top jc-glass-layer__top" />
-      <div className="glass-bottom jc-glass-layer__bottom" />
-    </div>
   );
 }

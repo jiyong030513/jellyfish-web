@@ -189,22 +189,18 @@ class 위험도서비스:
         self.칸표, self.월표 = 시기확률표(D["보고"])
         self.가중치표 = D["가중치"].set_index("해수욕장ID")["가중치"]
         b = D["보고"].dropna(subset=["통합"])["시작일"]
-        self.보고시작, self.보고끝 = (b.min(), b.max()) if not b.empty else (None, None)
+        self.보고시작, self.보고끝 = b.min(), b.max()
 
     # ---- 보고 기간 (설명 문구용)
     @property
     def 보고연도(self):
         """예: '2014~2026년'"""
-        if self.보고시작 is None:
-            return "주간보고"
         a, b = self.보고시작.year, self.보고끝.year
         return f"{a}년" if a == b else f"{a}~{b}년"
 
     @property
     def 보고기간_표시(self):
         """예: '2014.9 – 2026.10'"""
-        if self.보고시작 is None:
-            return "-"
         return f"{self.보고시작.year}.{self.보고시작.month} – {self.보고끝.year}.{self.보고끝.month}"
 
     # ---- 시기별 확률
@@ -279,7 +275,8 @@ class 위험도서비스:
         if p.empty:
             return p
         top = (p.merge(self.해수욕장[["해수욕장ID", "해수욕장명", "시군명"]], on="해수욕장ID")
-               .sort_values("정렬지수", ascending=False).head(n))
+               .sort_values("정렬지수", ascending=False, kind="stable")   # 동점 순서가 서버마다 달라지지 않게
+               .head(n))
         top["표시"] = [지수_표시(a, b) for a, b in zip(top["예측위험지수"], top["정렬지수"])]
         return top
 
@@ -289,9 +286,8 @@ class 위험도서비스:
         return P[P["해수욕장ID"] == 해수욕장ID].sort_values(["월", "주차"])
 
     # ---- 해수욕장 상세
-    def 상세(self, 해수욕장ID, 날짜, 예측=None):
+    def 상세(self, 해수욕장ID, 날짜, 예측):
         """오른쪽 상세 패널에 필요한 값 전부 (dict)"""
-        예측 = self.예측표(날짜) if 예측 is None else 예측
         b = self.B.loc[해수욕장ID]
         월, 주차 = 월_주차(날짜)
         out = {"해수욕장ID": 해수욕장ID, "이름": b.해수욕장명, "시도명": b.시도명, "시군명": b.시군명,

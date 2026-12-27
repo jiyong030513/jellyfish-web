@@ -1,6 +1,6 @@
 """05_서비스_로지스틱.ipynb와 같은 로직의 자동화용 스크립트 (노트북은 보고서용으로 그대로 둠)
 
-설정 고정: SOURCE="db", SAVE_TO_DB=True, USE_SAVED_MODEL=True
+설정 고정: SAVE_TO_DB=True, USE_SAVED_MODEL=True
   → DB의 v_학습데이터를 읽고, 저장된 모델(모델/logistic_v1.joblib)로 예측만 해서 권역예측 테이블에 저장
 
 사용법 (어느 폴더에서 실행해도 됨):
@@ -35,7 +35,6 @@ from db import DB as DB_INFO  # noqa: E402  (02_데이터수집/db.py: 비밀번
 pd.set_option("display.width", 200)
 
 # ---------- 실행 방법 (자동화용 고정) ----------
-SOURCE = "db"
 SAVE_TO_DB = True
 USE_SAVED_MODEL = True
 
@@ -56,7 +55,6 @@ THRESHOLD = 50.0
 EXCLUDE_SPLIT = ["추가(2024)"]
 FIT_ON = "train"
 TRAIN_RATIO = 0.7
-PREDICT_ALREADY_HIGH = False
 SENSOR_CHECK = [{"관측소ID": 22106, "시작일": ["2018-11-30", "2018-12-07"]}]
 TEMP_COLS = ["수온_주평균", "수온_평년차"]
 COMPARE_PATH = os.path.join(os.path.dirname(HERE), "결과", "모델비교_결과표.csv")
@@ -87,14 +85,13 @@ def connect():
 SQL_SELECT = """
 SELECT *
 FROM v_학습데이터
-WHERE 시작일 >= %s
 ORDER BY 권역명, 시작일
 """
 
 
-def 학습데이터_조회(conn, 시작일="1900-01-01"):
+def 학습데이터_조회(conn):
     with conn.cursor() as cur:
-        cur.execute(SQL_SELECT, (시작일,))
+        cur.execute(SQL_SELECT)
         cols = [c[0] for c in cur.description]
         rows = cur.fetchall()
     df = pd.DataFrame(rows, columns=cols)
@@ -207,13 +204,13 @@ def main():
 
     설정_확인()
 
-    # 데이터 읽기 (SOURCE = "db", 코드 ②)
+    # 데이터 읽기 (코드 ②)
     conn = connect()
     try:
         raw = 학습데이터_조회(conn)
     finally:
         conn.close()
-    print(f"[데이터] {len(raw)}행, {raw['시작일'].min().date()} ~ {raw['시작일'].max().date()} (출처: {SOURCE})")
+    print(f"[데이터] {len(raw)}행, {raw['시작일'].min().date()} ~ {raw['시작일'].max().date()} (출처: DB)")
 
     df = preprocess(raw)
 
@@ -226,7 +223,7 @@ def main():
     # 예측 → CSV 저장
     if bundle["변수"] != FEATURES:
         raise ValueError("저장된 모델의 입력 변수가 현재 설정과 다릅니다. 다시 학습하세요.")
-    target = df if PREDICT_ALREADY_HIGH else df[df["통합"] < THRESHOLD]
+    target = df[df["통합"] < THRESHOLD]
 
     out = []
     for k, model in bundle["모델"].items():

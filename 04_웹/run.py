@@ -57,7 +57,7 @@ def main():
             print("npm install 실패")
             return 1
 
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", FRONT_PORT=str(WEB_PORT))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     env.setdefault("VITE_API_BASE", f"http://127.0.0.1:{API_PORT}/api/ui")   # 없으면 화면이 예시 데이터로 돈다
     print("백엔드 켜는 중 (DB를 한 번 읽어 와요)…")
     back = subprocess.Popen([sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(API_PORT)],
@@ -83,8 +83,7 @@ def main():
             time.sleep(0.5)
         url = f"http://localhost:{WEB_PORT}"
         print(f"\n  화면: {url}\n  API : http://127.0.0.1:{API_PORT}/docs\n  끄기: Ctrl + C\n")
-        if not os.environ.get("NO_BROWSER"):
-            webbrowser.open(url)
+        webbrowser.open(url)
         while back.poll() is None and front.poll() is None:
             time.sleep(0.5)
         print("백엔드나 프론트엔드 하나가 꺼져서 모두 끕니다.")

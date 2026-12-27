@@ -39,11 +39,11 @@ function JellyCastPage({ forceLoading = false }) {
   const guide = j.error ? '정보를 불러오지 못했어요. 업데이트를 눌러 다시 시도해 주세요.' : j.guide;
 
   return (
-    <div className="demo-page surface-page">
+    <div className="demo-page">
       <PageBackground />
       <div className="demo-container">
         <ServiceHeader onMenu={setInfo} onGuide={() => setInfo('이용 안내')} />
-        <ServiceIntro eyebrow={null} />
+        <ServiceIntro />
 
         <div className="demo-search-row">
           <div className="demo-search-row__inputs">
