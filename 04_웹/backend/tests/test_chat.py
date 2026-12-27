@@ -63,6 +63,19 @@ def test_화면에서_선택한_해수욕장ID(client):
     assert j["forecast"][0]["beach_name"] == "해운대"
 
 
+def test_LLM이_실패해도_눈은_바닷물로_씻지_말라고_안내(client, monkeypatch):
+    """고정 안내는 눈을 쏘인 사람에게도 나간다 → 자료의 '눈은 바닷물로 씻지 않는다'가 빠지면 안 됨"""
+    from jellycast import chat
+
+    def 실패(*a):
+        raise RuntimeError("연결 실패")
+    monkeypatch.setattr(chat, "call_llm", 실패)
+    j = client.post("/api/chat", json={"message": "해파리에 눈을 쏘였어요"}).json()
+    assert j["emergency"] is True and "119" in j["answer"]
+    assert "눈은 바닷물로 씻지 말고" in j["answer"]
+    assert j["answer"].index("눈은 바닷물로 씻지 말고") < j["answer"].index("쏘인 부위를 바닷물로 씻고")
+
+
 def test_응급이면_emergency_true(client):
     j = client.post("/api/chat", json={"message": "해파리에 쏘였는데 숨이 차요"}).json()
     assert j["emergency"] is True
