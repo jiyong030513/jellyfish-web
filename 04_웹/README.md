@@ -102,9 +102,10 @@ python run.py
   Gemini 키(`GEMINI_API_KEY`)는 **Vercel 환경변수에만**. Render에는 `GEMINI_PROXY_URL`, `GEMINI_PROXY_SECRET`, `GEMINI_MODEL`만
 - 악용 방지(`backend/jellycast/guard.py`): 한 사람(IP)당 하루 10번, 서버 전체 하루 300번(넘으면 상담봇만 쉼, 지도·예보는 정상),
   같은 질문 1시간 캐시, 질문 500자·이전 대화 6개, 출력 1000토큰, 응급 질문은 제한 중에도 119 안내.
+  Gemini 호출이 확실히 실패하면(접속 거부·HTTP 오류) 횟수를 돌려주지만, 시간 초과(30초)·빈 응답은 이미 호출됐을 수 있어 1번으로 센다.
   숫자는 Render 환경변수 `CHAT_PER_IP_DAILY`, `CHAT_GLOBAL_DAILY`, `CHAT_CACHE_SECONDS`로 조정. IP는 `CF-Connecting-IP`(Render 앞단 Cloudflare)로 판별
 - `knowledge/` 6개 파일(답변원칙·응급처치·대처요령·예방수칙·출현정보·독성해파리) 포함. 없으면 `/api/chat`만 503
-- 테스트: `cd backend && pytest -q` (DB·키 없이 33개)
+- 테스트: `cd backend && pytest -q` (DB·키 없이 44개)
 
 ## 배포·자동 갱신
 - 화면(Vercel): GitHub `main`에 올리면 자동 배포 (Root Directory `04_웹/frontend_ui`)

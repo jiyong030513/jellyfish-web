@@ -64,7 +64,8 @@ def take(ip: str) -> str | None:
 
 
 def refund(ip: str) -> None:
-    """Gemini 호출이 실패하면 횟수를 돌려준다 (사용자 탓이 아니므로)."""
+    """Gemini 호출이 확실히 실패하면(접속 거부, HTTP 오류 등) 횟수를 돌려준다 (사용자 탓이 아니므로).
+    시간 초과·빈 응답은 Gemini가 이미 불렸을 수 있어 돌려주지 않는다 (chat.py의 호출됐을_수_있음)."""
     with _lock:
         if _day["per_ip"].get(ip, 0) > 0:
             _day["per_ip"][ip] -= 1
