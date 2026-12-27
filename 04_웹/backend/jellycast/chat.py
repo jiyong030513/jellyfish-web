@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 
 import logging
+import re
 import os
 import sys
 from pathlib import Path
@@ -109,18 +110,19 @@ class ChatResponse(BaseModel):
     sources: list[Source]
 
 
-# 쏘였다는 말이 없어도 응급으로 보는 말
-SEVERE_WORDS = ["숨이 안", "숨을 못", "숨쉬기", "숨 쉬기", "숨이 막", "호흡곤란", "의식이 없", "의식을 잃"]
-# 응급 단어가 들어 있지만 증상이 아닌 말 (예: "숨은 해수욕장", "한눈에 보여줘")
-NOT_SYMPTOMS = ["숨은", "숨겨진", "한눈에", "눈에 띄", "눈에 잘 띄"]
+# 쏘였다는 말이 없어도 응급으로 보는 말 (예: "숨이 잘 안 쉬어져요")
+SEVERE = re.compile(r"숨이 안|숨을 못|숨이 막|숨[이은을도]? ?(잘 )?(안|못) ?쉬"
+                    r"|숨 ?쉬기[가도]? ?(너무 |좀 )?(힘|어려|어렵|불편|곤란|답답)|호흡 ?곤란|의식이 없|의식을 잃")
+# 응급 단어가 들어 있지만 증상이 아닌 말. "숨은 차고", "눈에 띄게 부었어요"는 증상이라 넣지 않는다
+NOT_SYMPTOMS = re.compile(r"숨은 ?(해수욕장|해변|바다|바닷가|명소|곳|여행지)|숨겨진|한눈에|눈에 (잘 )?띄는")
 
 
 def is_emergency(msg: str) -> bool:
-    for w in NOT_SYMPTOMS:
-        msg = msg.replace(w, " ")
-    if any(w in msg for w in SEVERE_WORDS):
+    if SEVERE.search(msg):
         return True
-    return any(w in msg for w in EMERGENCY_WORDS) and (any(w in msg for w in STUNG_WORDS) or "해파리" in msg)
+    if any(w in msg for w in STUNG_WORDS):              # 쏘였다고 하면 아무 말도 빼지 않고 넓게 본다 (놓치는 쪽이 더 위험)
+        return any(w in msg for w in EMERGENCY_WORDS)
+    return "해파리" in msg and any(w in NOT_SYMPTOMS.sub(" ", msg) for w in EMERGENCY_WORDS)
 
 
 def collect_forecast(req: ChatRequest) -> list[dict]:
