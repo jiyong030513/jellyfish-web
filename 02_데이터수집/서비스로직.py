@@ -275,7 +275,8 @@ class 위험도서비스:
         if p.empty:
             return p
         top = (p.merge(self.해수욕장[["해수욕장ID", "해수욕장명", "시군명"]], on="해수욕장ID")
-               .sort_values("정렬지수", ascending=False).head(n))
+               .sort_values("정렬지수", ascending=False, kind="stable")   # 동점 순서가 서버마다 달라지지 않게
+               .head(n))
         top["표시"] = [지수_표시(a, b) for a, b in zip(top["예측위험지수"], top["정렬지수"])]
         return top
 

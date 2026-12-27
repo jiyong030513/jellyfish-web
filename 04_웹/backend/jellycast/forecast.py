@@ -102,7 +102,7 @@ def safer_beaches(region: str | None, horizon: int, limit: int = 3, 날짜: dt.d
         ids = set(s.해수욕장.loc[s.해수욕장["시도명"].str.contains("|".join(patterns)), "해수욕장ID"])
         p = p[p["해수욕장ID"].isin(ids)]
     p = p[(p["예측기간"] == horizon) & p["정렬지수"].notna()]
-    return _rows(p.sort_values("정렬지수").head(limit), 오늘)
+    return _rows(p.sort_values("정렬지수", kind="stable").head(limit), 오늘)
 
 
 def season(beach_id: str) -> dict:
