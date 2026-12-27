@@ -46,7 +46,8 @@ def kb() -> KnowledgeBase:
     return _kb["kb"]
 
 # 이런 말이 있으면 LLM 답과 상관없이 응급 플래그를 켠다 (화면에 119 배너 표시용)
-EMERGENCY_WORDS = ["숨", "호흡", "의식", "기절", "쓰러", "실신", "구토", "토해", "토하", "어지러",
+EMERGENCY_WORDS = ["숨", "호흡", "의식", "기절", "쓰러", "실신", "구토", "토해", "토하", "토했", "어지러", "어지럽",
+                   "메스꺼", "메스껍", "두통", "머리가 아",
                    "온몸", "전신", "식은땀", "눈에", "눈을", "경련", "가슴", "심장"]
 STUNG_WORDS = ["쏘였", "쏘임", "쏘인", "쏘이면", "물렸", "따끔", "따가", "부었", "부어"]
 
@@ -108,7 +109,17 @@ class ChatResponse(BaseModel):
     sources: list[Source]
 
 
+# 쏘였다는 말이 없어도 응급으로 보는 말
+SEVERE_WORDS = ["숨이 안", "숨을 못", "숨쉬기", "숨 쉬기", "숨이 막", "호흡곤란", "의식이 없", "의식을 잃"]
+# 응급 단어가 들어 있지만 증상이 아닌 말 (예: "숨은 해수욕장", "한눈에 보여줘")
+NOT_SYMPTOMS = ["숨은", "숨겨진", "한눈에", "눈에 띄", "눈에 잘 띄"]
+
+
 def is_emergency(msg: str) -> bool:
+    for w in NOT_SYMPTOMS:
+        msg = msg.replace(w, " ")
+    if any(w in msg for w in SEVERE_WORDS):
+        return True
     return any(w in msg for w in EMERGENCY_WORDS) and (any(w in msg for w in STUNG_WORDS) or "해파리" in msg)
 
 

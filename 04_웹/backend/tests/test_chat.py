@@ -76,6 +76,27 @@ def test_LLM이_실패해도_눈은_바닷물로_씻지_말라고_안내(client,
     assert j["answer"].index("눈은 바닷물로 씻지 말고") < j["answer"].index("쏘인 부위를 바닷물로 씻고")
 
 
+@pytest.mark.parametrize("질문, 응급", [
+    ("쏘였는데 어지럽고 메스꺼워요", True), ("쏘였는데 토했어요", True), ("쏘인 뒤 두통이 심해요", True),
+    ("숨이 안 쉬어져요", True), ("해파리에 쏘였는데 숨이 차요", True), ("해파리에 눈을 쏘였어요", True),
+    ("해파리 위험도를 한눈에 보여줘", False), ("해파리 없는 숨은 해수욕장 추천", False),
+    ("눈에 띄는 해파리 종류", False), ("해운대 다음 주 가도 돼?", False),
+])
+def test_응급_판정(질문, 응급):
+    from jellycast import chat
+    assert chat.is_emergency(질문) is 응급
+
+
+@pytest.mark.parametrize("날짜", ["9999-12-31", "0001-01-01", "2026-13-01"])
+def test_계산할_수_없는_날짜는_400(client, 날짜):
+    for 주소 in ("/api/ui/beaches", "/api/ui/beaches/B001", "/api/ui/top"):
+        assert client.get(주소, params={"date": 날짜}).status_code == 400, 주소
+    import main
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException):
+        main.날짜_읽기(날짜)
+
+
 def test_응급이면_emergency_true(client):
     j = client.post("/api/chat", json={"message": "해파리에 쏘였는데 숨이 차요"}).json()
     assert j["emergency"] is True
