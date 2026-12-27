@@ -13,7 +13,7 @@ npm run dev            # http://localhost:5173
 서버 주소(`VITE_API_BASE`)를 적지 않으면 예시 데이터로 돌아갑니다 (위험 상위 10곳은 예시 자료가 없어 빈 목록). FastAPI에 붙일 때는:
 
 ```bash
-cp .env.example .env   # VITE_API_BASE=http://localhost:8000 확인
+cp .env.example .env   # VITE_API_BASE=http://localhost:8000/api/ui 확인
 npm run dev
 ```
 
@@ -71,6 +71,6 @@ API.md                  서버 응답 형식
 
 ## 참고
 
-- 개발 중(`npm run dev`)에는 왼쪽 아래에 화면 / 컴포넌트 시트 / 로딩 화면 고정 버튼이 보입니다. 빌드 결과물에는 나오지 않아요.
+- 개발 중(`npm run dev`)에는 왼쪽 아래에 화면 / 컴포넌트 시트 / 로딩 화면 고정 버튼이 보입니다. 배포한 화면에서는 주소 뒤에 `#dev`를 붙일 때만 나옵니다.
 - 지도 타일은 OpenStreetMap 무료 타일입니다. 시연에는 충분하지만 실제 서비스로 많이 쓰려면 VWorld 등 다른 타일로 바꾸는 게 좋아요 (`.env`의 `VITE_MAP_TILE_URL`).
 - 예시 데이터의 숫자와 해수욕장 좌표는 화면 확인용이며 실제 관측·예측값이 아닙니다.

@@ -58,6 +58,7 @@ def main():
             return 1
 
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", FRONT_PORT=str(WEB_PORT))
+    env.setdefault("VITE_API_BASE", f"http://127.0.0.1:{API_PORT}/api/ui")   # 없으면 화면이 예시 데이터로 돈다
     print("백엔드 켜는 중 (DB를 한 번 읽어 와요)…")
     back = subprocess.Popen([sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(API_PORT)],
                             cwd=BACK, env=env, creationflags=FLAGS)

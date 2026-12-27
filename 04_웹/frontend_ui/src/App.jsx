@@ -99,16 +99,15 @@ function JellyCastPage({ forceLoading = false }) {
         <div className="jc-mt-72"><ServiceFooter /></div>
       </div>
 
-      {chatOpen
-        ? <ChatPanel open onClose={() => setChatOpen(false)} beach={j.selected} horizonWeeks={j.weeks} date={j.date}
-            onPick={(id) => { j.select(id); if (window.innerWidth < 720) setChatOpen(false); }} />
-        : <ChatbotLauncher onOpen={() => setChatOpen(true)} imageSrc={jellyfish} />}
+      <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} beach={j.selected} horizonWeeks={j.weeks} date={j.date}
+        onPick={(id) => { j.select(id); if (window.innerWidth < 720) setChatOpen(false); }} />
+      {!chatOpen && <ChatbotLauncher onOpen={() => setChatOpen(true)} imageSrc={jellyfish} />}
       {info && <InfoModal topic={info} onClose={() => setInfo(null)} obs={d?.obs} beachName={d?.beach.name} />}
     </div>
   );
 }
 
-/* 개발 중에만 보이는 전환 버튼 (npm run build 결과물에는 나오지 않음) */
+/* 개발용 전환 버튼: npm run dev에서 보이고, 배포한 화면에서는 주소 뒤에 #dev를 붙일 때만 보임 */
 function DevToolbar({ view, setView, forceLoading, setForceLoading }) {
   return (
     <div className="demo-toolbar">

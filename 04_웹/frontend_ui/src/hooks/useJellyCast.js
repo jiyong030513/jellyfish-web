@@ -6,8 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clearCache, fetchBeaches, fetchBeachDetail, fetchTop } from '../api/client.js';
 import { today } from '../api/week.js';
-
-const norm = (s) => s.replace(/\s+/g, '').replace(/해수욕장$/, '').toLowerCase();
+import { findBeaches, isSameName } from '../search.js';
 
 export function useJellyCast({ initialDate = today(), initialBeachId = null } = {}) {
   const [date, setDate] = useState(initialDate);
@@ -80,12 +79,11 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
     setGuide('지도에서 해수욕장을 선택해 정보를 확인하세요.');
   }, []);
 
-  // 검색: 이름 → 지역 순으로 찾아 첫 번째를 선택
+  // 검색: 가장 잘 맞는 곳을 선택. 이미 고른 곳과 이름이 같으면 그대로 둔다 (송정은 부산에도 강릉에도 있음)
   const search = useCallback((q) => {
-    const key = norm(q ?? '');
-    if (!key || !list) return null;
-    const hit = list.beaches.find((b) => norm(b.name).includes(key))
-      ?? list.beaches.find((b) => norm(b.region).includes(key));
+    if (!q?.trim() || !list) return null;
+    const cur = list.beaches.find((b) => b.id === selectedId);
+    const hit = isSameName(cur, q) ? cur : findBeaches(list.beaches, q)[0];
     if (hit) {
       setSelectedId(hit.id);
       setGuide('지도에서 해수욕장을 선택해 정보를 확인하세요.');
@@ -93,7 +91,7 @@ export function useJellyCast({ initialDate = today(), initialBeachId = null } = 
       setGuide(`'${q}' 검색 결과가 없어요. 해수욕장명이나 지역명을 다시 확인해 주세요.`);
     }
     return hit ?? null;
-  }, [list]);
+  }, [list, selectedId]);
 
   // 지도 마커 색에 쓸 값: 기준에 따라 평년 출현율 또는 n주 뒤 예측
   const percentOf = useCallback(

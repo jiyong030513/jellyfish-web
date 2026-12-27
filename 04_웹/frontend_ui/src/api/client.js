@@ -1,5 +1,5 @@
 /* FastAPI 연결
-   .env 에 VITE_API_BASE=http://localhost:8000 처럼 서버 주소를 넣으면 실제 서버를 쓴다.
+   .env 에 VITE_API_BASE=http://localhost:8000/api/ui 처럼 서버 주소를 넣으면 실제 서버를 쓴다.
    주소가 비어 있으면 mock.js 의 예시 데이터로 돌아간다 (개발용).
    서버 요청이 실패하면 오류를 그대로 알린다. 가짜 위험도가 실제처럼 보이면 안 되기 때문이다.
    화면 시연용으로만 VITE_MOCK_FALLBACK=true 를 적으면 목록·상세를 예시 데이터로 대신 보여 준다.
