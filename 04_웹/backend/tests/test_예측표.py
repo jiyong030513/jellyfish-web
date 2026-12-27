@@ -5,6 +5,7 @@
 import datetime as dt
 import os
 import sys
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -104,3 +105,56 @@ def test_저장_직후_다른_요청이_비워도_KeyError_없음(서버, monkey
     monkeypatch.setitem(서버._state, "예측", 바로비움())
     assert len(서버.예측표(dt.date(2026, 8, 10))) == 12
     assert 서버._state["예측"] == {}
+
+
+# ---------------------------------------------------------------- 오늘 = 한국 날짜 (배포 서버는 UTC)
+@pytest.fixture
+def 시각(monkeypatch):
+    """서비스로직이 보는 현재 시각을 UTC 기준으로 고정"""
+    def 고정(*utc):
+        지금 = dt.datetime(*utc, tzinfo=dt.timezone.utc)
+
+        class 가짜시각(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return 지금.astimezone(tz) if tz else 지금.replace(tzinfo=None)
+        monkeypatch.setattr(L, "dt", SimpleNamespace(datetime=가짜시각, date=dt.date, timedelta=dt.timedelta))
+    return 고정
+
+
+@pytest.mark.parametrize("utc, 한국날짜", [
+    ((2026, 8, 9, 14, 59, 59), dt.date(2026, 8, 9)),            # 한국 23:59:59
+    ((2026, 8, 9, 15, 0), dt.date(2026, 8, 10)),                # 한국 0시
+    ((2026, 8, 9, 16, 0), dt.date(2026, 8, 10)),                # 한국 새벽 1시
+    ((2026, 12, 31, 15, 0), dt.date(2027, 1, 1)),
+])
+def test_오늘은_한국_날짜(시각, utc, 한국날짜):
+    시각(*utc)
+    assert L.오늘() == 한국날짜
+
+
+def test_날짜가_없으면_모든_곳이_한국_오늘(서버, 시각, monkeypatch):
+    import ui_api
+    from jellycast import chat, forecast
+    시각(2026, 8, 9, 16, 0)
+    d = dt.date(2026, 8, 10)
+    assert 서버.날짜_읽기("") == d and ui_api._날짜("") == d
+    assert 서버.날짜_읽기("2026-08-01") == dt.date(2026, 8, 1)     # 고른 날짜는 그대로
+
+    받은날짜 = []
+    monkeypatch.setitem(forecast._provider, "예측표", lambda x: 받은날짜.append(x) or 서버.예측표(x))
+    assert len(forecast.beach_forecast("B1")) == 3
+    assert forecast.safer_beaches(None, 1)
+    assert 받은날짜 == [d, d]
+    assert "[기준 날짜] 2026-08-10" in chat.build_prompt(chat.ChatRequest(message="다음 주 어때?"), [], [])
+
+
+def test_상담봇_캐시도_한국_날짜로_나뉨(시각, monkeypatch):
+    from fastapi.testclient import TestClient
+    from jellycast import guard
+    키들 = []
+    monkeypatch.setattr(guard, "cache_get", lambda k: 키들.append(k) or {
+        "answer": "기억한 답", "emergency": False, "forecast": [], "sources": []})
+    시각(2026, 8, 9, 16, 0)
+    r = TestClient(main.app).post("/api/chat", json={"message": "예방 수칙"})
+    assert r.status_code == 200 and 키들[0][-1] == "2026-08-10"

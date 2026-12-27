@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "02_데이터수집"))
 sys.path.insert(0, WEB)
 
-from 서비스로직 import (SQL, 등급, 회색, 등급_구하기, 대상주, 월_주차, pct,  # noqa: E402
+from 서비스로직 import (SQL, 등급, 회색, 등급_구하기, 대상주, 오늘, 월_주차, pct,  # noqa: E402
                     전체_불러오기, 위험도서비스, 한글날짜)
 
 FRONT = os.environ.get("FRONT_PORT", "5173")
@@ -86,7 +86,7 @@ def js(o):
 
 def 날짜_읽기(s):
     if not s:
-        return dt.date.today()
+        return 오늘()
     try:
         return dt.date.fromisoformat(s)
     except ValueError:
