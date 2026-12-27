@@ -7,7 +7,7 @@ import {
   ZoomControls, Skeleton, LoadingIndicator, formatPct, BrandLogo,
 } from './basics.jsx';
 import { RefreshIcon } from './icons.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -141,6 +141,9 @@ export function BeachSummaryCard({
 /* ───────────── 카드/해수욕장지도 (528×760, 지도 480×512 + 위험등급 범례) ─────────────
    children 자리에 Leaflet·카카오맵 등 실제 지도를 넣는다. */
 export function BeachMapCard({ loading = false, failed = false, onNationwide, onZoomIn, onZoomOut, children, attribution }) {
+  // 한 번 보여 준 지도는 다시 불러오는 동안 숨기기만 한다 → 보던 위치와 확대 수준이 그대로 남음
+  const shown = useRef(false);
+  if (!loading) shown.current = true;
   return (
     <article className="jc-card jc-map-card" aria-busy={loading || undefined}>
       <div className="jc-card__head jc-card__head--start">
@@ -153,7 +156,8 @@ export function BeachMapCard({ loading = false, failed = false, onNationwide, on
         <NationwideButton onClick={onNationwide} disabled={loading} />
       </div>
       <div className={cx('jc-map', loading && 'jc-map--loading')}>
-        {loading ? <LoadingIndicator /> : children}
+        {shown.current && <div className="jc-map__live">{children}</div>}
+        {loading && <LoadingIndicator />}
         <div className="jc-map__zoom"><ZoomControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} disabled={loading} /></div>
         {!loading && attribution && <div className="jc-map__attribution text-map-caption">{attribution}</div>}
       </div>

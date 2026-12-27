@@ -228,6 +228,8 @@ button { font-family: var(--font-sans); }
   background: var(--color-map-background);
 }
 .jc-map--loading { height: 648px; background: var(--color-background-raised); display: flex; align-items: center; justify-content: center; }
+.jc-map__live { position: absolute; inset: 0; z-index: 0; }
+.jc-map--loading .jc-map__live { visibility: hidden; }
 .jc-map__zoom { position: absolute; top: 16px; right: 16px; z-index: 2; }
 .jc-map__attribution { position: absolute; right: 0; bottom: 0; padding: 2px 6px; background: var(--color-map-attribution-background); color: var(--color-map-foreground); z-index: 2; }
 .jc-map-card__legend { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
