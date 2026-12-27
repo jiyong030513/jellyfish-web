@@ -250,6 +250,7 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
         raise HTTPException(status_code=429, detail=blocked)
 
     # 1) Retrieval
+    세대 = guard.cache_generation()   # 답을 만드는 동안 DB를 다시 불러오면 이 답은 저장하지 않음
     rows = collect_forecast(req)
     must = [sec for words, sec in INTENT_SECTIONS if any(w in req.message for w in words)]
     if emergency:
@@ -284,5 +285,5 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
 
     resp = ChatResponse(answer=answer, emergency=emergency, forecast=rows, sources=sources)
     if cache_key and llm_ok:
-        guard.cache_put(cache_key, resp.model_dump())
+        guard.cache_put(cache_key, resp.model_dump(), 세대)
     return resp

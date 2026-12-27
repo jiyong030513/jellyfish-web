@@ -177,3 +177,16 @@ def test_Gemini_실패하면_횟수_돌려줌(client, monkeypatch):
     monkeypatch.setattr(chat, "call_llm", lambda *a: (_ for _ in ()).throw(RuntimeError("down")))
     for i in range(12):
         assert _ask(client, f"질문 {i}").status_code == 502          # 429가 아니라 502 (차감 안 됨)
+
+
+def test_답을_만드는_중에_DB를_다시_불러오면_저장하지_않음(client, monkeypatch):
+    from jellycast import chat, guard
+    답 = []
+
+    def llm(*a):
+        if not 답:
+            guard.cache_clear()                              # 답을 만드는 사이 다시 불러오기 성공
+        답.append(1)
+        return f"답 {len(답)}"
+    monkeypatch.setattr(chat, "call_llm", llm)
+    assert [_ask(client, "예방 수칙").json()["answer"] for _ in range(3)] == ["답 1", "답 2", "답 2"]

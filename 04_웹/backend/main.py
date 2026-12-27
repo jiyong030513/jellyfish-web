@@ -7,21 +7,27 @@ DB 접속 정보도 02_데이터수집/db.py에서만 읽는다.
     python -m uvicorn main:app --port 8000      (backend 폴더에서)
 """
 import datetime as dt
+import logging
 import math
 import os
 import sys
 import threading
+import time
 
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "02_데이터수집"))
 sys.path.insert(0, WEB)
 
 from 서비스로직 import (SQL, 등급, 회색, 등급_구하기, 대상주, 월_주차, pct,  # noqa: E402
                     전체_불러오기, 위험도서비스, 한글날짜)
+from jellycast import guard  # noqa: E402  (guard는 다른 모듈을 import하지 않아 여기서 불러도 순환이 없음)
+
+log = logging.getLogger(__name__)
 
 FRONT = os.environ.get("FRONT_PORT", "5173")
 # 허용할 화면 주소: 개발 서버 + 배포한 화면 주소(환경변수 ALLOWED_ORIGINS, 쉼표로 여러 개)
@@ -39,6 +45,7 @@ def _load():
     svc = 위험도서비스(전체_불러오기())
     with _lock:
         _state.update(svc=svc, 예측={}, 불러온시각=dt.datetime.now())
+    guard.cache_clear()                # 옛 숫자로 만든 상담봇 답을 버림 → 상담봇 숫자 = 화면 숫자 (IP별 횟수는 그대로)
 
 
 @app.on_event("startup")
@@ -200,12 +207,41 @@ def health():
     return {"ok": True}
 
 
+# 외부에 공개된 주소라 DB를 너무 자주 읽지 않게 막는다: 한 번에 하나만, 마지막 시도(실패 포함)부터 10분에 한 번
+#   서버 시작 때 읽은 것은 시도로 세지 않는다 → 재배포·재시작 직후에도 주간 갱신(update_all.py)이 기다리지 않고 바로 반영됨
+#   (외부에서 서버를 재시작시킬 수는 없으므로, 늘어나는 것은 재시작마다 많아야 한 번)
+RELOAD_최소간격 = 600                  # 초
+_reload_lock = threading.Lock()
+_reload_시도 = {"시각": None}          # time.monotonic() 값 (서버 시계가 바뀌어도 영향 없음), 없으면 None
+
+
+def _재시도초():
+    """다음 다시 불러오기가 가능할 때까지 남은 초 (0 = 지금 가능)"""
+    t = _reload_시도["시각"]
+    return 0 if t is None else max(0, math.ceil(RELOAD_최소간격 - (time.monotonic() - t)))
+
+
 @app.post("/api/reload")
 def reload():
-    # 외부에 공개되므로 너무 자주 누르면 무시 (60초에 한 번)
-    if (dt.datetime.now() - _state["불러온시각"]).total_seconds() >= 60:
-        _load()
-    return meta()
+    """DB 다시 불러오기. 응답 = /api/meta + 갱신됨(이번 요청으로 새로 읽었는지) + 재시도초(다음 시도까지 남은 초).
+    다른 요청이 읽는 중이거나 10분이 안 지났으면 기다리지 않고 갱신됨=false로 바로 답한다."""
+    if not _reload_lock.acquire(blocking=False):
+        return meta() | {"갱신됨": False, "재시도초": max(1, _재시도초())}
+    try:
+        남은초 = _재시도초()
+        if 남은초 > 0:
+            return meta() | {"갱신됨": False, "재시도초": 남은초}
+        _reload_시도["시각"] = time.monotonic()      # 읽기 전에 기록 → 실패해도 10분 제한이 걸림
+        try:
+            _load()
+        except Exception:
+            log.exception("DB 다시 불러오기 실패 (기존 자료로 계속 서비스)")
+            초 = max(1, _재시도초())
+            return JSONResponse(status_code=503, headers={"Retry-After": str(초)}, content={
+                "detail": "DB를 다시 읽지 못했어요. 기존 자료로 계속 보여 드려요.", "갱신됨": False, "재시도초": 초})
+        return meta() | {"갱신됨": True, "재시도초": _재시도초()}
+    finally:
+        _reload_lock.release()
 
 
 @app.get("/api/sql")
