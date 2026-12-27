@@ -51,6 +51,9 @@ function CardHead({ title, titleClass = 'text-section-title', aside, loading }) 
   );
 }
 
+/* 불러오기에 실패한 카드의 본문 (다시 시도 방법은 왼쪽 카드 안내 문구가 알려 줌) */
+const LoadFailed = () => <p className="text-body jc-c-secondary jc-mt-16">정보를 불러오지 못했어요.</p>;
+
 /* 해수욕장 카드 아래쪽: 지도색 기준 · 예측 기간 · 안내 */
 function MapControls({ basis, onBasisChange, weeks, onWeeksChange, loading, guide }) {
   return (
@@ -68,9 +71,10 @@ function MapControls({ basis, onBasisChange, weeks, onWeeksChange, loading, guid
 }
 
 /* ───────────── 카드/해수욕장요약 (336×760) ─────────────
-   beach: { name, region, size, weekLabel, averagePercent, species:[{name,value}] } */
+   beach: { name, region, size, weekLabel, averagePercent, species:[{name,value}] }
+   name: 상세를 못 불러왔을 때 대신 보여 줄 이름 */
 export function BeachSummaryCard({
-  beach, loading = false,
+  beach, name, loading = false,
   basis = 'average', onBasisChange, weeks = 1, onWeeksChange,
   guide = '지도에서 해수욕장을 선택해 정보를 확인하세요.',
 }) {
@@ -103,6 +107,16 @@ export function BeachSummaryCard({
       </article>
     );
   }
+  if (!beach) {
+    return (
+      <article className="jc-card jc-summary">
+        <span className="text-eyebrow jc-c-secondary">선택한 해수욕장</span>
+        {name && <h2 className="text-beach-title jc-mt-8">{name}</h2>}
+        <LoadFailed />
+        {controls}
+      </article>
+    );
+  }
   return (
     <article className="jc-card jc-summary">
       <span className="text-eyebrow jc-c-secondary">선택한 해수욕장</span>
@@ -126,14 +140,14 @@ export function BeachSummaryCard({
 
 /* ───────────── 카드/해수욕장지도 (528×760, 지도 480×512 + 위험등급 범례) ─────────────
    children 자리에 Leaflet·카카오맵 등 실제 지도를 넣는다. */
-export function BeachMapCard({ loading = false, onNationwide, onZoomIn, onZoomOut, children, attribution }) {
+export function BeachMapCard({ loading = false, failed = false, onNationwide, onZoomIn, onZoomOut, children, attribution }) {
   return (
     <article className="jc-card jc-map-card" aria-busy={loading || undefined}>
       <div className="jc-card__head jc-card__head--start">
         <div className="jc-stack-4">
           <span className={loading ? 'text-body' : 'text-eyebrow jc-c-secondary'}>해수욕장 지도</span>
           <span className={cx('jc-c-secondary', loading ? 'text-body-small' : 'text-body')}>
-            {loading ? '위치 정보를 불러오고 있어요.' : '선택한 해수욕장의 위치를 확인하세요.'}
+            {loading ? '위치 정보를 불러오고 있어요.' : failed ? '해수욕장 위치를 불러오지 못했어요.' : '선택한 해수욕장의 위치를 확인하세요.'}
           </span>
         </div>
         <NationwideButton onClick={onNationwide} disabled={loading} />
@@ -156,6 +170,7 @@ export function BeachMapCard({ loading = false, onNationwide, onZoomIn, onZoomOu
 /* ───────────── 카드/예측위험지수 (432×328, 로딩 292) ─────────────
    forecast: { items:[{weeks,week,percent}], reportDate } */
 export function ForecastCard({ forecast, loading = false }) {
+  if (!loading && !forecast) return <article className="jc-card jc-forecast"><CardHead title="예측 위험 지수" /><LoadFailed /></article>;
   return (
     <article className={cx('jc-card jc-forecast', loading && 'is-loading')} aria-busy={loading || undefined}>
       <CardHead
@@ -174,6 +189,7 @@ export function ForecastCard({ forecast, loading = false }) {
 /* ───────────── 카드/관측산출정보 (432×328, 로딩 364) ─────────────
    obs: { reportDate, regionName, regionRate, station, stationDistance, weekLabel, avgTemp, latestLabel, latestTemp } */
 export function ObservationCard({ obs, loading = false }) {
+  if (!loading && !obs) return <article className="jc-card jc-obs"><CardHead title="관측·산출 정보" /><LoadFailed /></article>;
   const L = (w) => (loading ? w : undefined);
   return (
     <article className={cx('jc-card jc-obs', loading && 'is-loading')} aria-busy={loading || undefined}>
@@ -225,7 +241,7 @@ export function ForecastNotice({ message, model, loading = false }) {
     <section className="jc-notice">
       <div className="jc-stack-8">
         <span className="text-label jc-c-secondary">예측 정보 안내</span>
-        <p className="text-section-subtitle">{message}</p>
+        {message ? <p className="text-section-subtitle">{message}</p> : <LoadFailed />}
         {model && <span className="text-body jc-c-secondary">{model}</span>}
       </div>
     </section>
@@ -234,7 +250,8 @@ export function ForecastNotice({ message, model, loading = false }) {
 
 /* ───────────── 차트/평년출현율 (1344×360) ─────────────
    data: [{ label:'5월 1주', total, nomura, moon, other }, ... 32주], selectedIndex: 선택한 주 */
-export function SeasonChartCard({ title, data = [], selectedIndex, isExample = false, loading = false }) {
+export function SeasonChartCard({ title, data, selectedIndex, isExample = false, loading = false }) {
+  if (!loading && !data) return <article className="jc-card jc-chart-card"><CardHead title="주차별 평년 출현율" /><LoadFailed /></article>;
   return (
     <article className="jc-card jc-chart-card" aria-busy={loading || undefined}>
       <div className="jc-card__head jc-card__head--start">
@@ -311,7 +328,7 @@ export function LineChart({ data, selectedIndex, width = 1296, height = 220, ser
 }
 
 /* ───────────── 카드/위험 상위 10곳 ─────────────
-   top: { title, week, items:[{id,name,region,percent,label,method}] } — 줄을 누르면 그 해수욕장 선택 */
+   top: { title, week, items:[{id,name,region,percent,label,method}], failed } — 줄을 누르면 그 해수욕장 선택 */
 export function TopRiskCard({ top, selectedId, onSelect }) {
   const loading = !top;
   return (
@@ -327,6 +344,8 @@ export function TopRiskCard({ top, selectedId, onSelect }) {
             <li key={i} className="jc-top__row"><Skeleton width={160} height={12} /><Skeleton width={56} height={12} /></li>
           ))}
         </ol>
+      ) : top.failed ? (
+        <p className="text-body jc-c-secondary jc-mt-16">위험 지수 순위를 불러오지 못했어요. 업데이트를 눌러 다시 시도해 주세요.</p>
       ) : top.items.length === 0 ? (
         <p className="text-body jc-c-secondary jc-mt-16">이 날짜에는 위험 지수 자료가 없어요.</p>
       ) : (

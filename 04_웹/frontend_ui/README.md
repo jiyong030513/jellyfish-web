@@ -10,7 +10,7 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-서버가 없어도 예시 데이터로 전부 돌아갑니다. FastAPI에 붙일 때는:
+서버 주소(`VITE_API_BASE`)를 적지 않으면 예시 데이터로 돌아갑니다 (위험 상위 10곳은 예시 자료가 없어 빈 목록). FastAPI에 붙일 때는:
 
 ```bash
 cp .env.example .env   # VITE_API_BASE=http://localhost:8000 확인
@@ -30,7 +30,8 @@ npm run dev
 | `GET /top?date=&k=` | 위험 지수 상위 10곳 |
 | `POST /chat` | AI 상담봇 |
 
-서버에 연결되지 않으면 예시 데이터(`src/api/mock.js`)로 대신 보여 줍니다 (`VITE_MOCK_FALLBACK=true`).
+서버 요청이 실패하면 숫자 대신 "정보를 불러오지 못했어요" 안내를 보여 주고, 업데이트 버튼으로 다시 시도합니다. 상담봇은 119 안내가 든 오류 문구를 보여 줍니다.
+예시 데이터(`src/api/mock.js`)는 `VITE_API_BASE`가 비어 있을 때만 나옵니다. 화면 시연용으로 `VITE_MOCK_FALLBACK=true`를 적으면 목록·상세 실패 때도 예시 데이터를 쓰지만, 가짜 위험도가 실제처럼 보이므로 배포에서는 `false`로 둡니다.
 
 ## 동작
 

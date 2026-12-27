@@ -36,7 +36,7 @@ function JellyCastPage({ forceLoading = false }) {
   const cardsLoading = forceLoading || j.loading;
   const mapLoading = forceLoading || j.listLoading;
   const d = j.detail;
-  const guide = j.error && !d ? '정보를 불러오지 못했어요. 업데이트를 눌러 다시 시도해 주세요.' : j.guide;
+  const guide = j.error ? '정보를 불러오지 못했어요. 업데이트를 눌러 다시 시도해 주세요.' : j.guide;
 
   return (
     <div className="demo-page surface-page">
@@ -56,6 +56,7 @@ function JellyCastPage({ forceLoading = false }) {
         <div className="demo-grid">
           <BeachSummaryCard
             beach={d?.beach}
+            name={j.selected?.name}
             loading={cardsLoading}
             basis={j.basis} onBasisChange={j.setBasis}
             weeks={j.weeks} onWeeksChange={j.setWeeks}
@@ -63,6 +64,7 @@ function JellyCastPage({ forceLoading = false }) {
           />
           <BeachMapCard
             loading={mapLoading}
+            failed={!j.beaches.length}
             attribution={ATTRIBUTION}
             onNationwide={() => mapRef.current?.showAll()}
             onZoomIn={() => mapRef.current?.zoomIn()}

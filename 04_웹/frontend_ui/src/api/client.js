@@ -1,11 +1,13 @@
 /* FastAPI 연결
    .env 에 VITE_API_BASE=http://localhost:8000 처럼 서버 주소를 넣으면 실제 서버를 쓴다.
-   주소가 비어 있거나 서버가 응답하지 않으면 mock.js 의 예시 데이터로 돌아간다.
+   주소가 비어 있으면 mock.js 의 예시 데이터로 돌아간다 (개발용).
+   서버 요청이 실패하면 오류를 그대로 알린다. 가짜 위험도가 실제처럼 보이면 안 되기 때문이다.
+   화면 시연용으로만 VITE_MOCK_FALLBACK=true 를 적으면 목록·상세를 예시 데이터로 대신 보여 준다.
    서버 응답(snake_case) → 화면 컴포넌트 props(camelCase) 변환은 이 파일에서만 한다. */
 import { mockBeaches, mockBeachDetail, mockChat } from './mock.js';
 
 export const API_BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '');
-const FALLBACK = (import.meta.env.VITE_MOCK_FALLBACK ?? 'true') !== 'false';
+const FALLBACK = import.meta.env.VITE_MOCK_FALLBACK === 'true';
 export const isMock = () => !API_BASE;
 
 async function request(path, options) {
@@ -50,7 +52,7 @@ function cachedGet(path) {
   return entry.promise;
 }
 
-// 서버가 있으면 서버, 없거나 실패하면 예시 데이터
+// 서버가 없으면 예시 데이터, 있으면 서버 (실패 시 예시 데이터는 VITE_MOCK_FALLBACK=true일 때만)
 async function withFallback(call, mock) {
   if (isMock()) return mock();
   try {
@@ -107,10 +109,9 @@ export async function fetchBeachDetail(id, { date }) {
 /* ───── 위험 지수 상위 10곳 ─────
    GET /top?date=2026-11-11&k=1 */
 export async function fetchTop({ date, weeks }) {
-  return withFallback(
-    () => cachedGet(`/top?date=${encodeURIComponent(date)}&k=${weeks}`),
-    () => ({ title: `${weeks}주 뒤 위험 지수 상위 10곳`, week: '', items: [] }),
-  );
+  // 순위는 예시 데이터가 없다 → 서버 실패를 '자료 없음'으로 바꾸지 않고 오류로 알린다
+  if (isMock()) return { title: `${weeks}주 뒤 위험 지수 상위 10곳`, week: '', items: [] };
+  return cachedGet(`/top?date=${encodeURIComponent(date)}&k=${weeks}`);
 }
 
 /* ───── 챗봇 ─────
@@ -125,12 +126,6 @@ export async function sendChat({ message, beachId, horizonWeeks, date, history =
     history: history.slice(-10).map(({ role, text }) => ({ role, text })),
   };
   if (isMock()) return mockChat(body);
-  try {
-    return await request('/chat', { method: 'POST', body: JSON.stringify(body) });
-  } catch (err) {
-    // 서버가 답한 거절(429 횟수 제한 등)은 예시 답변으로 덮지 않고 그대로 보여 준다
-    if (err.status || !FALLBACK) throw err;
-    console.warn('[jellycast] 상담봇 서버 연결 실패, 예시 답변으로 표시합니다:', err.message);
-    return mockChat(body);
-  }
+  // 실패(연결 끊김·429 횟수 제한 등)는 예시 답변으로 덮지 않는다 → 대화창이 119 안내가 든 오류 문구를 보여 준다
+  return request('/chat', { method: 'POST', body: JSON.stringify(body) });
 }
