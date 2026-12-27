@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 from decimal import Decimal
+from urllib.parse import quote, quote_plus
 
 import pandas as pd
 import pymysql
@@ -58,6 +59,17 @@ if SSL_CA:
 
 NIFS_KEY = os.environ.get("NIFS_KEY", "")   # 국립수산과학원 OpenAPI 인증키
 KMA_KEY = os.environ.get("KMA_KEY", "")     # 기상청 API허브 인증키
+
+
+def 키_가림(글):
+    """오류 문구에 요청 주소가 통째로 들어갈 때 인증키를 지운다 (로그·CSV가 공개 저장소에 올라갈 수 있음)"""
+    글 = str(글)
+    for k in (KMA_KEY, NIFS_KEY):
+        for v in {k, quote(k, safe=""), quote_plus(k)} - {""}:
+            글 = 글.replace(v, "***")
+    return 글
+
+
 WEB_RELOAD_URL = os.environ.get("WEB_RELOAD_URL", "")   # 배포한 웹의 "DB 다시 불러오기" 주소 (update_all.py가 마지막에 호출)
 
 # 머신러닝(신효섭) 서비스 폴더: 서비스_예측.py가 있는 곳. 비워 두면 update_all.py가 예측 단계를 건너뜀

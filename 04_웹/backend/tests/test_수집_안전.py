@@ -105,3 +105,70 @@ def test_해파리_단계에서_DB가_끊겨도_부이와_예측은_진행(monke
     assert update_all.main() == 1                                   # 실패는 실패로 알림
     assert "부이" in 부름 and update_all.ML_SCRIPT in 부름
     assert "확인 못 함" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- 인증키가 로그·CSV에 남지 않음
+@pytest.mark.parametrize("키", ["abcDEF123_xyz", "a+b/c=="])
+def test_요청이_실패해도_인증키를_남기지_않음(monkeypatch, tmp_path, 키):
+    import db
+    monkeypatch.setattr(db, "KMA_KEY", 키)
+    monkeypatch.setattr(cb, "KMA_KEY", 키)
+    monkeypatch.setattr(cb.time, "sleep", lambda s: None)
+    monkeypatch.setattr(cb, "접속_확인", lambda: None)
+    monkeypatch.setattr(cb, "OUT", str(tmp_path))
+    monkeypatch.setattr(cb, "RAW", str(tmp_path / "raw"))
+    monkeypatch.setattr(cb, "기존_관측", lambda: ({}, 0, {}))
+
+    def 거절(url, params=None, timeout=None):
+        r = cb.requests.Response()
+        r.status_code, r.reason = 403, "Forbidden"
+        r.url = cb.requests.Request("GET", url, params=params).prepare().url
+        return r
+    monkeypatch.setattr(cb.requests, "get", 거절)
+    assert cb.run(end=dt.date(2026, 1, 11), stations=[지점], backup=False)["실패지점"] == 1
+    글 = (tmp_path / "수집로그.csv").read_text(encoding="utf-8-sig")
+    assert "403" in 글 and "authKey=***" in 글
+
+
+def test_주간보고_요청이_실패해도_인증키를_남기지_않음(monkeypatch):
+    cr = pytest.importorskip("collect_reports")
+    import db
+    monkeypatch.setattr(db, "NIFS_KEY", "비밀키abc")
+
+    def 실패(*a, params=None, **k):
+        raise cr.requests.ConnectionError("url: /api?key=" + db.quote_plus(params["key"]))
+    monkeypatch.setattr(cr.requests, "get", 실패)
+    with pytest.raises(RuntimeError) as e:
+        cr.api({"key": "비밀키abc"})
+    assert "key=***" in str(e.value)
+
+
+# ---------------------------------------------------------------- 주 중간 날짜를 줘도 온전한 주로 계산
+def test_주_중간_날짜는_주_단위로_넓힘(monkeypatch, tmp_path):
+    받은 = []
+    monkeypatch.setattr(cb, "접속_확인", lambda: None)
+    monkeypatch.setattr(cb, "OUT", str(tmp_path))
+    monkeypatch.setattr(cb, "기존_관측", lambda: ({}, 0, {}))
+    monkeypatch.setattr(cb, "시간자료", lambda stn, s, e, 로그: 받은.append((s, e)) or 원본(s, f"{e} 23:00"))
+    cb.run(dry_run=True, start=dt.date(2026, 11, 18), end=dt.date(2026, 11, 24), stations=[지점])
+    assert 받은 == [(dt.date(2026, 11, 16), dt.date(2026, 11, 29))]
+    W = pd.read_csv(tmp_path / "05_관측자료_추가.csv", encoding="utf-8-sig")
+    assert list(W["시간자료수"]) == [168, 168]
+    assert cb.주_끝(dt.date(2026, 12, 29)) == dt.date(2026, 12, 31)    # 연도를 넘지 않음
+
+
+def test_보고_목록이_비면_실패로_끝남(monkeypatch, tmp_path, capsys):
+    cr = pytest.importorskip("collect_reports")
+
+    class 가짜:
+        def cursor(self): return self
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def execute(self, *a): pass
+        def fetchall(self): return []
+        def close(self): pass
+    monkeypatch.setattr(cr, "PDF_DIR", str(tmp_path))
+    monkeypatch.setattr(cr.pymysql, "connect", lambda **k: 가짜())
+    monkeypatch.setattr(cr, "api", lambda p: {"header": {"resultCode": "00"}, "body": {}})
+    monkeypatch.setattr(cr.time, "sleep", lambda s: None)
+    assert cr.main() == 1 and "비어 있어요" in capsys.readouterr().out

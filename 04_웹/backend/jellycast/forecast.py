@@ -67,11 +67,12 @@ def find_region(message: str) -> str | None:
 
 
 def guess_horizon(message: str, default: int = 1) -> int:
-    if re.search(r"4\s*주|한\s*달|다음\s*달", message):
+    # "8월 4주"(시기), "12주", "4주차"는 '4주 뒤'가 아니다
+    if re.search(r"(?<![\d월])(?<!월 )4\s*주(?!차)|한\s*달|다음\s*달", message):
         return 4
-    if re.search(r"2\s*주|다다음\s*주", message):
+    if re.search(r"(?<![\d월])(?<!월 )2\s*주(?!차)|다다음\s*주", message):
         return 2
-    if re.search(r"다음\s*주|이번\s*주말|1\s*주", message):
+    if re.search(r"다음\s*주|이번\s*주말|(?<![\d월])(?<!월 )1\s*주(?!차)", message):
         return 1
     return default
 

@@ -128,10 +128,11 @@ def is_emergency(msg: str) -> bool:
 def collect_forecast(req: ChatRequest) -> list[dict]:
     """질문/화면 정보로 예보 데이터를 모은다. DB가 안 되면 빈 목록 (상담봇은 계속 동작)."""
     try:
-        horizon = req.horizon_weeks or forecast.guess_horizon(req.message)
+        horizon = forecast.guess_horizon(req.message, default=req.horizon_weeks or 1)   # 질문에 적은 기간이 화면보다 먼저
         rows: list[dict] = []
-        ids = [req.beach_id] if req.beach_id else []
-        ids += [b["beach_id"] for b in forecast.find_beaches(req.message) if b["beach_id"] not in ids]
+        ids = [b["beach_id"] for b in forecast.find_beaches(req.message)]                 # 질문에 적은 곳이 먼저
+        if req.beach_id and req.beach_id not in ids:
+            ids.append(req.beach_id)
         for bid in ids[:2]:
             rows += [r | {"kind": "요청 해수욕장"} for r in forecast.beach_forecast(bid, req.date)]
         region = forecast.find_region(req.message)

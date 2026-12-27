@@ -30,7 +30,7 @@ import pdfplumber
 import pymysql
 import requests
 
-from db import DB, NIFS_KEY
+from db import DB, NIFS_KEY, 키_가림
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "추가수집")
@@ -55,8 +55,11 @@ UA = {"User-Agent": "Mozilla/5.0 (DB class project)"}
 
 # ---------------------------------------------------------------- API
 def api(params):
-    r = requests.get(API, params=params, headers=UA, timeout=30)
-    r.raise_for_status()
+    try:
+        r = requests.get(API, params=params, headers=UA, timeout=30)
+        r.raise_for_status()
+    except requests.RequestException as ex:
+        raise RuntimeError(f"요청 실패: {키_가림(ex)}") from None      # 원래 오류에는 인증키가 든 주소가 있음
     for enc in ("utf-8", "cp949"):
         try:
             return json.loads(r.content.decode(enc))
@@ -93,7 +96,7 @@ def 주간보고_목록(key):
         print("[중단] 목록에 보고서 코드(srcode)가 없어요. 아래 출력을 캡처해서 보내 주세요:")
         print(json.dumps(out[:3], ensure_ascii=False, indent=2))
         sys.exit(1)
-    return pd.DataFrame(rows).drop_duplicates("보고코드")
+    return pd.DataFrame(rows, columns=["보고코드", "제목", "등록일"]).drop_duplicates("보고코드")
 
 
 def 첨부_주소(key, code):
@@ -198,6 +201,9 @@ def main():
 
     목록 = 주간보고_목록(key)
     print(f"[목록] {시작} 이후 주간보고 {len(목록)}건")
+    if 목록.empty:
+        print("[중단] 보고 목록이 비어 있어요. 국립수산과학원 API 응답이나 인증키를 확인하세요.")
+        return 1
 
     보고행, 출현행, 로그 = [], [], []
     for k, r in enumerate(목록.sort_values("등록일").itertuples(), 1):
@@ -247,7 +253,7 @@ def main():
                           [(o.보고코드, o.권역명, o.어종명, nn(o.출현율)) for o in O.itertuples()])
         conn.commit()
         print(f"[DB] 주간보고 {len(B)}건, 출현기록 {len(O)}행 추가 완료")
-        print("다음: 효섭 모델 다시 실행 (서비스_로지스틱.py 전체 --db --저장) → 웹에서 'DB 다시 불러오기'")
+        print("다음: 예측 다시 계산 (03_머신러닝/서비스/서비스_예측.py) → 웹의 /api/reload")
     except Exception:
         conn.rollback()
         print("[DB] 오류가 나서 전부 취소했어요.")
