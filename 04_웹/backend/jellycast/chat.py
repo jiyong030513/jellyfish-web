@@ -11,6 +11,7 @@ import datetime as dt
 
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -236,9 +237,10 @@ def 호출됐을_수_있음(e: BaseException | None) -> bool:
     """실패했어도 Gemini가 이미 불렸을(비용이 들었을) 수 있는 경우: 빈 응답, 시간 초과.
     시간 초과는 모양이 여러 가지다: TimeoutError(응답 대기), URLError(reason=TimeoutError)(접속·전송),
     httpx.TimeoutException(직접 호출), 504(중계·Gemini 쪽에서 시간 초과). 원인 예외(raise ... from)까지 따라가며 본다."""
-    import httpx
+    httpx = sys.modules.get("httpx")   # 직접 호출 때만 쓰임. 여기서 import하다 실패하면 119 안내까지 막히므로 불러온 것만 확인
+    시간초과 = (빈응답, TimeoutError) + ((httpx.TimeoutException,) if httpx else ())
     while e is not None:
-        if (isinstance(e, (빈응답, TimeoutError, httpx.TimeoutException))
+        if (isinstance(e, 시간초과)
                 or isinstance(getattr(e, "reason", None), TimeoutError)
                 or getattr(e, "code", None) == 504):
             return True
